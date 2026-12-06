@@ -34,17 +34,17 @@ Import and Export cover several formats. While none exists the cell holds one st
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Song file encoding (UTF-8, no BOM, LF, NFC, RFC 8259, integers only) | §3.1 | not started | not started | n/a | n/a | n/a | none yet. Stage 1 JSON checks |
+| Song file encoding (UTF-8, no BOM, LF, NFC, RFC 8259, integers only) | §3.1 | not started | not started | n/a | n/a | n/a | none yet. Stage 1 JSON checks; core numbers are integers, `x-` values may be any JSON number |
 | Top-level keys and required set | §4 | not started | not started | n/a | n/a | n/a | none yet. Ten keys, fixed order |
 | `meta` (title, credits, seed, draft flag, timestamps) | §4.1 | not started | not started | n/a | n/a | n/a | none yet. Timestamps excluded from songHash |
 | `global` (key, meter, tempo, dynamics) | §4.2 | not started | not started | not started | n/a | n/a | none yet. `E-GLOBAL` |
 | `definitions` (patterns, voicings, techniques, instruments, range tags) | §4, §20.2 | not started | not started | not started | n/a | n/a | none yet. Custom vocabulary needs `fallback` / `base` |
 | `annotations` (intent, performance, production, note) | §4.3 | not started | not started | n/a | not started | not started | none yet. Never affect rendering; `note` shown in lyric sheet |
 | `locks` | §4.3, §15.4 | not started | not started | n/a | n/a | n/a | none yet. Enforcement is under Operations |
-| `provenance` | §4.3 | not started | not started | n/a | not started | n/a | none yet. Import column: `import:midi` entries (see Proposed) |
-| `x-` extension preservation | §20.1 | not started | not started | n/a | not started | not started | none yet. `W-EXT-UNKNOWN`; `x-musicxml` round trip |
-| Version marker, `E-VERSION`, unknown-field survival | §21.1 | not started | not started | n/a | n/a | n/a | none yet. Newer major refused |
-| Prototype `jxm` / `jxmPackage` migration | §3 | not started | not started | n/a | not started | n/a | none yet. Rejects conflicting markers; preserves original file |
+| `provenance` | §4.3 | not started | not started | n/a | not started | n/a | none yet. `author` may be `human`, `ai:...` or `import:<format>`; Import column: `import:midi` entries (see Proposed) |
+| `x-` extension preservation | §20.1 | not started | not started | n/a | not started | not started | none yet. `W-EXT-UNKNOWN`; `x-musicxml` round trip; part, section, tag, pattern and voicing ids must not start with `x-` |
+| Version marker, `E-VERSION`, unknown-field survival | §21.1 | not started | not started | n/a | n/a | n/a | none yet. Newer major refused; also conflicting old and new markers |
+| Prototype `jxm` / `jxmPackage` migration | §3 | not started | not started | n/a | not started | n/a | none yet. `E-VERSION` for old and new markers with different values (equal values read the new one); preserves original file |
 | Package (`.songstencil.zip`, manifest, `exports/` hash) | §3.2 | proposed | proposed | n/a | n/a | proposed | none yet. Tracked individually; see Proposed table |
 | Draft flag and full-song export refusal | §3.3, §18.5 | not started | not started | n/a | n/a | not started | none yet. Full export must refuse drafts |
 | Partial selection (named parts and instance bars) | §18.5 | not started | not started | not started | n/a | not started | none yet. Selection syntax is CLI-defined; tie/ramp boundary rejection; report `partial: true` |
@@ -72,30 +72,30 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Pitch range (MIDI 0-127) | §6.1 | not started | not started | n/a | n/a | n/a | none yet. `E-PITCH-RANGE` |
 | Keys and modes (incl. `none`) | §6.2 | not started | not started | n/a | not started | not started | none yet. MusicXML `<key>`; MIDI key signature |
 | Chord symbols (qualities, extensions, alterations, slash bass, `N.C.`) | §6.3 | not started | not started | not started | not started | not started | none yet. `E-VOCAB` for unknown quality; MusicXML `<harmony>` |
-| Harmony track (`chords` per section) | §6.4, §9.6 | not started | not started | n/a | not started | not started | none yet. `W-HARMONY` when a chord-symbol event differs |
+| Harmony track (`chords` per section) | §6.4, §8.1, §9.6 | not started | not started | n/a | not started | not started | none yet. `W-HARMONY` when a chord-symbol event differs; array, or `{ pickup, bars }` object when the section declares a pickup |
 | Computed Roman numerals | §6.5 | n/a | n/a | n/a | n/a | not started | none yet. Computed only; export via chord chart (optional) |
 
 ### Parts and instruments
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Part object (id rules, name, role, range) | §7.1 | not started | not started | n/a | not started | not started | none yet. `W-RANGE`; part order is score order |
+| Part object (id rules, name, role, range) | §7.1 | not started | not started | n/a | not started | not started | none yet. `W-RANGE`; part order is score order; id must not start with `x-` or be `chords` / `lyrics` |
 | Standard instruments and GM program mapping | §7.2 | not started | not started | not started | not started | not started | none yet. `E-VOCAB` for unknown instrument |
 | Written transposition (guitar/bass octave) | §2, §7.2, §22.3 | n/a | n/a | n/a | not started | not started | none yet. Import subtracts `<transpose>`; export adds it |
 | Strings, tuning, capo, fret count | §7.3 | not started | not started | not started | not started | not started | none yet. Fret numbers relative to capo; string 1 highest |
-| Drum parts and drum names (GM map) | §7.4, §9.7 | not started | not started | not started | not started | not started | none yet. Channel 10 |
-| Custom instruments | §20.2 | not started | not started | not started | n/a | n/a | none yet. Requires `base` |
+| Drum parts and drum names (GM map) | §7.4, §9.7 | not started | not started | not started | not started | not started | none yet. Channel 10; custom kits remap names via the `drums` field of a custom instrument |
+| Custom instruments | §20.2 | not started | not started | not started | n/a | n/a | none yet. Requires `base`; may override `strings`, `range`, `program` (0-127), `lyrics`, `drums`; custom technique `render` is vendor-defined |
 
 ### Form
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Section object and required fields | §8.1 | not started | not started | not started | not started | not started | none yet. Rehearsal marks name sections on import |
+| Section object and required fields | §8.1 | not started | not started | not started | not started | not started | none yet. Rehearsal marks name sections on import; section id not `song` or `x-`-prefixed; `chords` is an array, or `{ pickup, bars }` when a pickup is declared |
 | Section completeness (`E-PART-MISSING`, `E-PART-UNKNOWN`, `E-BAR-COUNT`) | §8.1, §18.2 | n/a | not started | n/a | n/a | n/a | none yet. Checked on definitions and on instances after overrides |
 | Tacet parts | §8.1 | not started | not started | not started | not started | not started | none yet. Resolver treats as whole-bar rests |
 | Instances and ids (`E-INSTANCE-ID`) | §8.3 | not started | not started | not started | not started | not started | none yet. Tools renumber on reorder |
 | Instance `repeat` | §8.3 | not started | not started | not started | not started | not started | none yet. Exporters may collapse to repeat signs |
-| Instance overrides | §8.3, §14.2 | not started | not started | not started | n/a | n/a | none yet. `E-OVERRIDE` with index; stale anchors reported |
+| Instance overrides | §8.3, §14.2 | not started | not started | not started | n/a | n/a | none yet. `E-OVERRIDE` with zero-based index and underlying code as cause; stale anchors reported |
 | Inheritance cascade | §14.1, §14.3 | n/a | n/a | not started | n/a | n/a | none yet. Precedence example is a candidate fixture |
 | Unrolling to resolved song | §8.4 | n/a | n/a | not started | not started | not started | none yet. MusicXML import unrolls repeats into instances |
 | Resolved form output | §10.4 | not started | n/a | not started | n/a | n/a | none yet. JSON tool output, never a source file |
@@ -115,13 +115,13 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Voices (`//`) | §9.4 | not started | not started | not started | not started | not started | none yet. `W-VOICE-OVERLAP` |
 | Drum hits and drum sets | §9.2, §9.7 | not started | not started | not started | not started | not started | none yet |
 | `R` / `R*n` bar shorthands | §9.8 | not started | not started | not started | not started | not started | none yet. Count as n bars; formatter folds identical rests |
-| `%` / `%*n` repeat-bar shorthands | §9.8 | not started | not started | not started | not started | not started | none yet. Not first bar; tags not copied |
+| `%` / `%*n` repeat-bar shorthands | §9.8 | not started | not started | not started | not started | not started | none yet. Not first bar (`E-REPEAT-START`; a pickup is not a previous bar); tags not copied |
 | Dynamics marks `!pp` ... `!fff`, `!sfz` | §9.9 | not started | not started | not started | not started | not started | none yet. Zero-length tokens |
 | Hairpins `!cresc` / `!dim` | §9.9 | not started | not started | not started | not started | not started | none yet. `E-HAIRPIN-OPEN` |
 | Modifier list syntax and value types | §9.5 | not started | not started | not started | not started | not started | none yet. Closed vocabulary; `E-VOCAB` |
 | Position syntax `@s<n>f<n>` and `?` | §9.1, §10.3 | not started | not started | not started | not started | not started | none yet. See Fingering |
 | Tag syntax `#slug` | §9.1, §13.2 | not started | not started | n/a | n/a | n/a | none yet. See Addressing |
-| Expanded form (event objects) | §10.2 | not started | not started | not started | not started | not started | none yet. Normative meaning |
+| Expanded form (event objects) | §10.2 | not started | not started | not started | not started | not started | none yet. Normative meaning; chords use `positions` (null allowed per note); chord-symbol events carry no positions in source |
 | Lossless compact to expanded and back | §10.3 | not started | not started | n/a | n/a | n/a | none yet. Gaps/overlaps invalid; round-trip fixtures |
 
 ### Articulations
@@ -141,7 +141,7 @@ Import and Export cover several formats. While none exists the cell holds one st
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `bend` | §11.2, §16.8 | not started | not started | not started | not started | not started | none yet. point list, 2-8 values; pitch-bend curve, range +/-12; MusicXML import/export |
+| `bend` | §11.2, §16.8 | not started | not started | not started | not started | not started | none yet. single number (pre-bend) or point list of 2-8 values; pitch-bend curve, range +/-12; MusicXML import/export |
 | `vib` | §11.2, §16.8 | not started | not started | not started | not started | not started | none yet. `light` / `wide`; 5.5 Hz sine; MusicXML import/export |
 | `slide` | §11.2, §16.8 | not started | not started | not started | not started | not started | none yet. flag or `in-below` etc.; same string for flag; MusicXML import/export |
 | `hammer` | §11.2, §16.8 | not started | not started | not started | not started | not started | none yet. same string, higher fret; `E-LEGATO-STRING`; MusicXML import/export |
@@ -168,22 +168,22 @@ Import and Export cover several formats. While none exists the cell holds one st
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Syllable tokens and count rule | §12.2 | not started | not started | n/a | not started | not started | none yet. `E-LYRIC-COUNT`; one-to-one with sung onsets (voice 1, no ties/rests/grace/cue) |
+| Syllable tokens and count rule | §12.2 | not started | not started | n/a | not started | not started | none yet. `E-LYRIC-COUNT`; one-to-one with sung onsets (voice 1, no ties/rests/grace/cue; chord-symbol events and drum hits take no syllable) |
 | Hyphenated words, cross-barline hyphen, melisma `_` | §12.2 | not started | not started | n/a | not started | not started | none yet. MusicXML `<syllabic>` |
 | Line (`/`) and stanza (`//`) breaks | §12.2 | not started | not started | n/a | n/a | not started | none yet. Lyric sheet builds readable lines |
 | Quoted syllables | §12.2 | not started | not started | n/a | n/a | n/a | none yet |
 | Lyric-eligible parts (`voice.*` or `lyrics: true`) | §12.1 | not started | not started | n/a | n/a | n/a | none yet |
-| Lyric overrides and combined melody+lyric validation | §12.3, §14.2 | not started | not started | n/a | n/a | n/a | none yet. `E-LYRIC-COUNT` reported against override index |
+| Lyric overrides and combined melody+lyric validation | §12.3, §14.2 | not started | not started | n/a | n/a | n/a | none yet. `E-LYRIC-COUNT` as the cause of `E-OVERRIDE` at the override's zero-based index |
 | Unsung text as `note` annotation | §12.4 | not started | not started | n/a | n/a | not started | none yet. Included in lyric sheet only |
 
 ### Addressing
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Paths (scope, part, bars, point, voice; reserved `chords`, `lyrics`) | §13.1 | not started | not started | n/a | n/a | n/a | none yet. `E-REF`; `@` fraction parsing note |
-| Tags (unique, follow event, qualified in resolved song) | §13.2 | not started | not started | not started | n/a | n/a | none yet. `E-TAG-DUP`; dangling reference errors |
+| Paths (scope, part, bars, point, voice; reserved `chords`, `lyrics`) | §13.1 | not started | not started | n/a | n/a | n/a | none yet. `E-REF`; `@` fraction parsing note; `track` is a part id, `chords` or `lyrics/<part-id>` |
+| Tags (unique, follow event, qualified in resolved song) | §13.2 | not started | not started | not started | n/a | n/a | none yet. `E-TAG-DUP`; dangling reference errors; slug excludes `#` and must not start with `x-` |
 | Range tags | §13.2 | not started | not started | n/a | n/a | n/a | none yet. Resolved to path on use |
-| Selectors and filters | §13.3 | not started | not started | n/a | n/a | n/a | none yet. `W-EMPTY-SELECTOR` (read), error (edit) |
+| Selectors and filters | §13.3 | not started | not started | n/a | n/a | n/a | none yet. `W-EMPTY-SELECTOR` (read), `E-REF` (edit) |
 | `song/bar n` read-only paths | §13.1 | not started | not started | n/a | n/a | n/a | none yet. Editing through them is open (see Proposed) |
 | Definition vs instance edit routing | §13.4 | n/a | n/a | n/a | n/a | n/a | none yet. Behavior is under Operations; tracked as a fixture there |
 
@@ -192,22 +192,22 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `replace` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. bar count must match |
-| `set` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. dynamics, pattern, voicing, mods, render, meter, key, tempo |
+| `set` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. dynamics, pattern, voicing, mods (merged into each targeted event), render, meter, key, tempo |
 | `unset` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. `keys` |
 | `transpose` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. `spelling`: key, sharps, flats, keep |
 | `octave` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. = transpose by 12n, keep spelling |
 | `shift` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. `spill` option |
-| `scale` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. whole bars; must still fill |
-| `insert` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. replaces equal span of rest |
+| `scale` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. whole bars; factor > 0 from target start; bar count fixed; rests fill or overflow must be rest; barline-crossing notes split into ties |
+| `insert` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. `events` only; target is a point path (no `at`); replaces equal span of rest |
 | `delete` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. events become rests |
 | `tacet` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. instance or section |
-| `lyrics` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. replace lyric bars |
-| `tag` / `untag` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. add or remove tag |
-| `fingering` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. set or clear (`null`) positions |
+| `lyrics` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. replace lyric bars; optional `pickup` |
+| `tag` / `untag` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. add or remove tag; `name` has no `#` |
+| `fingering` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. set or clear (`null`) positions; note: one position, chord: array aligned with pitches |
 | `invert` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. `around` pitch |
 | `retrograde` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. whole bars |
-| `humanize` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. sets render rule only |
-| Atomic batches with operation indexes | §15.3 | not started | not started | n/a | n/a | n/a | none yet. Copy, apply, validate, all-or-nothing |
+| `humanize` | §15.2 | not started | not started | n/a | n/a | n/a | none yet. writes the preset name to `render.humanize` only |
+| Atomic batches with operation indexes | §15.3 | not started | not started | n/a | n/a | n/a | none yet. Zero-based indexes; copy, apply, validate, all-or-nothing |
 | Proposals (`author`) and automatic provenance on accept | §15.3 | not started | not started | n/a | n/a | n/a | none yet. Diff shown before accept; AI emits batches only |
 | Lock enforcement (`E-LOCKED`) | §15.4 | not started | not started | n/a | n/a | n/a | none yet. Reads ignore locks |
 | Determinism (byte-identical canonical output) | §15.5 | n/a | not started | n/a | n/a | n/a | none yet. No clock or randomness in operations |
@@ -222,10 +222,10 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Strum patterns (grid, steps, spread, accent) | §16.4, §11.5 | not started | not started | not started | n/a | n/a | none yet. Aligned to bar start; default `strum4` |
 | Pick patterns | §16.4, §11.5 | not started | not started | not started | n/a | n/a | none yet. `B` and `1`-`6` steps |
 | Voicings (definitions, selection order) | §16.5 | not started | not started | not started | not started | n/a | none yet. Lexicographically first playable ID; `E-REF` |
-| Swing, offset, humanize | §16.6 | not started | not started | not started | n/a | n/a | none yet. Off by default; `feel: false` bypasses |
+| Swing, offset, humanize | §16.6 | not started | not started | not started | n/a | n/a | none yet. Off by default; `humanize` object or preset `light` / `medium` / `heavy`; `feel: false` bypasses |
 | Seeded randomness (SplitMix64 / SHA-256 derivation) | §16.7 | not started | not started | not started | n/a | n/a | none yet. Cross-implementation identical output |
-| Technique to MIDI mapping | §16.8 | n/a | n/a | not started | n/a | n/a | none yet. Bend curves, vibrato, slides, keyswitch hints |
-| MIDI channel modes (`single`, `per-string`) | §16.9 | not started | not started | not started | n/a | not started | none yet. Skips channel 10 |
+| Technique to MIDI mapping | §16.8 | n/a | n/a | not started | n/a | n/a | none yet. Bend curves, vibrato, slides, `render.keyswitch` (technique to MIDI note) |
+| MIDI channel modes (`single`, `per-string`) | §16.9 | not started | not started | not started | n/a | not started | none yet. Skips channel 10; channels numbered 1-16 |
 
 ### Fingering
 
@@ -263,7 +263,7 @@ Import and Export cover several formats. While none exists the cell holds one st
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MIDI export: Type 1, 960 PPQ, tick rounding | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Half-up rounding is the only rounding |
 | MIDI track 0 (tempo map, time/key signatures, instance markers) | §22.1 | n/a | n/a | not started | n/a | not started | none yet |
-| MIDI part tracks, names, GM programs, drum map | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Per-string channels |
+| MIDI part tracks, names, GM programs, drum map | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Per-string channels; programs 0-127 counted from 0 |
 | MIDI `split: "parts"` | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Each file carries tempo map and markers |
 | MIDI `feel: false` | §22.1 | n/a | n/a | not started | n/a | not started | none yet |
 | Conversion report (inferred, approximated, omitted, requires-setup) | §22 | n/a | n/a | n/a | not started | not started | none yet. Every conversion; empty list means no exceptions |

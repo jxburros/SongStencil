@@ -924,7 +924,7 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 
 ### 15.4 Locks
 
-An operation whose target overlaps a locked path (§4.3) fails with `E-LOCKED`. Operations that only read (analysis, export) ignore locks.
+An operation whose target overlaps a locked path (§4.3) fails with `E-LOCKED`. A lock on a section path also covers that content in every instance of the section, so an instance override cannot change it; a lock on an instance path covers that instance only. Operations that only read (analysis, export) ignore locks.
 
 ### 15.5 Determinism
 

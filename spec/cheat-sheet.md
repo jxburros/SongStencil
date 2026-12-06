@@ -68,7 +68,7 @@ E2:1/2 E2:1/2 // R:1/4 [G3 B3]:1/4 R:1/4 [G3 B3]:1/4
 | `R` / `R*n` | whole-bar rest / n of them | 1 / n bars |
 | `%` / `%*n` | repeat the previous bar of this part exactly / n times | 1 / n bars |
 
-`%` must not be the first bar of a section. It copies events, modifiers and positions but not tags. Example for a 4-bar section: `["R*2", "E4:1", "%"]`.
+`%` must not be the first bar of a section (`E-REPEAT-START`); a pickup does not count as a previous bar. It copies events, modifiers and positions but not tags. Example for a 4-bar section: `["R*2", "E4:1", "%"]`.
 
 ### Dynamics marks (§9.9)
 
@@ -84,10 +84,11 @@ One or more ASCII spaces separate tokens, and canonical form uses exactly one. S
 
 ### Harmony-track chords (§9.6, §6.3)
 
-In a section's `chords` array, write bare chord symbols with no braces. `N.C.` means no chord. Every bar must sum like any other part.
+A section's `chords` harmony track is an array of bare chord symbols, one string per bar, with no braces. `N.C.` means no chord. Every bar must sum like any other part. When the section declares a pickup, `chords` is instead an object shaped like a part entry (§8.1); use the object form only then.
 
 ```
 "C:1/2 G/B:1/2"      "N.C.:1"
+"chords": { "pickup": "N.C.:1/4", "bars": ["Em:1/2 C:1/2", "G:1/2 D:1/2"] }
 ```
 
 Chord symbol = root + quality + alterations + optional `/bass`. Quality tokens are a closed list; anything else is `E-VOCAB`.
@@ -134,7 +135,7 @@ These are listed in canonical order.
 
 | Name | Value form | Notes |
 | --- | --- | --- |
-| `bend` | point list `a>b>c` in semitones | `0>2` up a whole step, `2>0` release, `0>2>0` bend and release, `2` pre-bend; 2 to 8 points |
+| `bend` | single number (pre-bend) or point list `a>b>c` in semitones | `2` pre-bend held for the whole note; `0>2` up a whole step, `2>0` release, `0>2>0` bend and release; a list has 2 to 8 points |
 | `vib` | flag, or `light` / `wide` | |
 | `slide` | flag, or `in-below` `in-above` `out-down` `out-up` | The flag form needs the same string on both notes |
 | `hammer`, `pull` | flag | On the destination note, same string; hammer goes to a higher fret, pull to a lower one |
@@ -171,18 +172,18 @@ E4:1/4(stac,acc)      B3:1/2(bend=0>2>0,vib)      B4:1(vib,letring)@s2f12
 - Compact `@s<string>f<fret>` is the same as `{string, fret, auto:false}`. A trailing `?` means `auto:true`: the resolver chose it and may redo it. No `?` means fixed.
 - **String 1 is the highest.** In standard tuning, string 1 = E4 (64), 2 = B3 (59), 3 = G3 (55), 4 = D3 (50), 5 = A2 (45), 6 = E2 (40).
 - **Pitch = open string + capo + fret**, and frets are relative to the capo. Exceptions: `harm` (written pitch is the sounding harmonic) and `bend` (written pitch is the fretted note before bending). A mismatch is `E-POSITION`.
-- Chord notes carry positions individually: `[E3@s5f7 B3@s4f9 E4@s3f9]:1/2`.
+- Chord notes carry positions individually: `[E3@s5f7 B3@s4f9 E4@s3f9]:1/2`. In expanded form a chord uses `positions`, an array aligned with `pitches`, with `null` for a note that has no position (§10.2). Chord-symbol events carry no positions in the source; their fingering is a voicing (§16.5).
 - Examples: `E5:1/4@s1f12`, `D5:1/8(pull)@s1f10`, and with capo 2, `A4:1/4@s1f3` (64 + 2 + 3 = 69 = A4).
 
 ### Tags (§13.2)
 
-`#slug`: lowercase letters, digits, `-` and `_`, starting with a letter, at most 48 characters. A tag is unique across the source file (`E-TAG-DUP` otherwise) and follows its event through edits. In the resolved song it is qualified by instance (`#hook-peak@chorus.2`).
+`#slug`: lowercase letters, digits, `-` and `_`, starting with a letter, at most 48 characters. The `#` is how a tag is written in strings and paths, not part of the slug (`name` in `tag` / `untag` has no `#`). A slug must not start with `x-` (§20.1). A tag is unique across the source file (`E-TAG-DUP` otherwise) and follows its event through edits. In the resolved song it is qualified by instance (`#hook-peak@chorus.2`).
 
 ---
 
 ## 3. Lyrics (§12)
 
-`lyrics` sits on a section, keyed by vocal part id, with `bars` holding exactly one string per bar (plus `pickup` if declared; use `""` for a bar with no singing).
+`lyrics` sits on a section, keyed by vocal part id, with `bars` holding exactly one string per bar (plus `pickup` if the section declares one; use `""` for a bar with no singing).
 
 | Token | Meaning |
 | --- | --- |
@@ -193,7 +194,7 @@ E4:1/4(stac,acc)      B3:1/2(bend=0>2>0,vib)      B4:1(vib,letring)@s2f12
 | `//` | Stanza break (takes no note) |
 | `"..."` | Syllable containing spaces or token characters, e.g. `"(oh)"` |
 
-**Counting rule:** the number of syllable tokens (not `/` or `//`) must equal the bar's sung onsets, which are notes and chords in voice 1 that are not tie continuations and not `cue`. Rests, tie continuations and grace notes take no syllable. A mismatch is `E-LYRIC-COUNT`.
+**Counting rule:** the number of syllable tokens (not `/` or `//`) must equal the bar's sung onsets, which are notes and chords in voice 1 that are not tie continuations and not `cue`. Rests, tie continuations, grace notes, chord-symbol events and drum hits take no syllable. A mismatch is `E-LYRIC-COUNT`.
 
 | Music (4/4) | Lyrics | Onsets |
 | --- | --- | --- |
@@ -211,8 +212,9 @@ When a melody override changes the number of notes, add a `lyrics` override in t
 ### Path grammar (§13.1)
 
 ```
-path  = scope ("/" part)? ("/" bars)? ("/" point)? ("/v" voice)?
+path  = scope ("/" track)? ("/" bars)? ("/" point)? ("/v" voice)?
 scope = section-id | instance-id | "song" | "#" tag
+track = part-id | "chords" | "lyrics/" part-id
 bars  = "bar " n | "bar " n "-" m | "pickup"
 point = "@" fraction
 ```
@@ -232,6 +234,8 @@ point = "@" fraction
 | `verse/chords/bar 2` | Harmony track (`chords` is reserved) |
 | `chorus.2/lyrics/vox/bar 1` | Lyric syllables (`lyrics` is reserved) |
 
+Reserved names: a part id MUST NOT be `chords` or `lyrics`, and a section id MUST NOT be `song`. Part ids, section ids, tags, pattern ids and voicing ids MUST NOT start with `x-`; a key `x-<vendor>` in an object keyed by such names is extension data (§20.1).
+
 **`@fraction` parsing:** a segment starting with `@` always consumes a whole fraction, so `bar 2/@3/8/v2` splits as `bar 2`, `@3/8`, `v2`.
 
 A point with no event starting there is an error for operations that need an event, and a valid insertion point for `insert`.
@@ -248,7 +252,7 @@ A point with no event starting there is an error for operations that need an eve
 | `verse/vox/bar 1-8/[pitch>=E5]` | Notes at or above E5 |
 | `*/lead/[mod=bend]` | Every bent note in the lead part |
 
-Filters in the final `[ ]`: `pitch` (with `= != < <= > >=`), `mod=<name>`, `type=<event type>`, `tag=<slug>`, `voice=<n>`. A selector that matches nothing is `W-EMPTY-SELECTOR` for reads and an error for edits.
+Filters in the final `[ ]`: `pitch` (with `= != < <= > >=`), `mod=<name>`, `type=<event type>`, `tag=<slug>`, `voice=<n>`. A selector that matches nothing is `W-EMPTY-SELECTOR` (warning) for reads and `E-REF` for edits.
 
 ### Definition vs. instance edits (§13.4)
 
@@ -258,7 +262,7 @@ Filters in the final `[ ]`: `pitch` (with `= != < <= > >=`), `mod=<name>`, `type
 ### Overrides (§14.2)
 
 - Override targets are **relative to the instance**. Inside `chorus.2`, `"target": "lead/bar 2"` means `chorus.2/lead/bar 2`. A target must not name another instance or the definition.
-- Overrides run in list order on a fresh copy of the section, and the instance must still be valid afterward. A failure is `E-OVERRIDE`, reported with the override's index.
+- Overrides run in list order on a fresh copy of the section, and the instance must still be valid afterward. A failure, including one that breaks a bar sum or lyric count, is `E-OVERRIDE` with the override's **zero-based** index and the underlying code as its cause (for example `E-LYRIC-COUNT`).
 - **Edit only what changes.** Replacing a bar shadows the whole bar in that instance. To change one event, target its offset or tag so the rest stays inherited. A replacement at an event must span exactly the original event's duration.
 
 ```json
@@ -276,21 +280,21 @@ Every operation has `op` and `target`. They run as atomic batches, and the resul
 | Op | Fields | Example |
 | --- | --- | --- |
 | `replace` | `with`: music string(s) or expanded bar(s). The bar count must match the target | `{ "op": "replace", "target": "chorus/lead/bar 2", "with": "E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12" }` |
-| `set` | any of `dynamics` `pattern` `voicing` `mods` `render` `meter` `key` `tempo` | `{ "op": "set", "target": "chorus.2/gtr", "dynamics": "f" }` |
+| `set` | any of `dynamics` `pattern` `voicing` `mods` `render` `meter` `key` `tempo`; `mods` is an expanded modifier object merged into each targeted event (a named modifier replaces that name's value) | `{ "op": "set", "target": "chorus.2/gtr", "dynamics": "f" }` |
 | `unset` | `keys`: array | `{ "op": "unset", "target": "chorus.2/gtr", "keys": ["dynamics"] }` |
 | `transpose` | `by`: semitones; `spelling`: `key` (default), `sharps`, `flats`, `keep`. Harmony-track chords move only if the target includes `chords` | `{ "op": "transpose", "target": "verse.*/gtr/bar 1-4", "by": 2, "spelling": "key" }` |
 | `octave` | `by`: octaves (transpose by 12n, spelling `keep`) | `{ "op": "octave", "target": "verse/vox/bar 1-4", "by": -1 }` |
 | `shift` | `by`: signed fraction; `spill: true` carries events past the barline into the next bar (otherwise an error) | `{ "op": "shift", "target": "chorus/lead/bar 2", "by": "1/16" }` |
-| `scale` | `factor`: fraction; target must be whole bars and the result must still fill them | see spec |
-| `insert` | `at`: point path; `events`: music string. Replaces an equal span of rest, otherwise an error | see spec (how `target` and `at` combine is not shown) |
+| `scale` | `factor`: fraction > 0. Target must be whole bars; times are multiplied from the target's start and the bar count never changes. Factor < 1: rests fill the freed end. Factor > 1: whatever is pushed past the end must be rest (dropped) or the op fails. A note crossing a barline is split into tied notes | `{ "op": "scale", "target": "verse/vox/bar 2", "factor": "1/2" }` turns `B4:1/2 A4:1/4 G4:1/4` into `B4:1/4 A4:1/8 G4:1/8 R:1/2`. `{ "op": "scale", "target": "chorus/vox/bar 2", "factor": "4/3" }` turns `B4:3/4 R:1/4` into `B4:1` (the pushed-out rest is dropped) |
+| `insert` | `events`: music string. `target` must be a point path (there is no `at` field); replaces an equal span of rest in that voice, otherwise an error | `{ "op": "insert", "target": "verse.1/vox/bar 1/@0", "events": "D4:1/4" }` fills the leading `R:1/4` of `R:1/4 E4:1/4 G4:1/4 A4:1/4`. The new note is a fourth sung onset, so add a `lyrics` op to the same batch |
 | `delete` | none; replaces the events with rests of the same duration | `{ "op": "delete", "target": "chorus.2/lead/bar 2/@1/4" }` |
 | `tacet` | none; the part rests for the whole instance or section | `{ "op": "tacet", "target": "verse.2/lead" }` |
-| `lyrics` | `bars`: syllable strings | `{ "op": "lyrics", "target": "vox", "bars": ["Count the hours /", "till it ends //"] }` (inside `verse.2`) |
-| `tag` / `untag` | `name` | `{ "op": "tag", "target": "chorus/lead/bar 2/@0", "name": "lick-start" }` |
-| `fingering` | `positions`; `null` clears (§17) | see spec (the `positions` shape for an event is not shown) |
+| `lyrics` | `bars`: syllable strings; `pickup`: syllable string (optional, replaces the pickup's lyric) | `{ "op": "lyrics", "target": "vox", "bars": ["Count the hours /", "till it ends //"] }` (inside `verse.2`) |
+| `tag` / `untag` | `name`: slug without `#` | `{ "op": "tag", "target": "chorus/lead/bar 2/@0", "name": "lick-start" }` |
+| `fingering` | `positions` (§17). Note target: one position, `"s1f15"` or `{ "string": 1, "fret": 15 }`. Chord target: array aligned with the pitches, low to high; a `null` entry clears that note. `null` instead of the whole value clears every targeted position. Several matches get the same value | Note: `{ "op": "fingering", "target": "outro/lead/bar 1/@0", "positions": "s1f7" }` moves `B4:1` from string 2 fret 12 (59 + 12) to string 1 fret 7 (64 + 7), both 71 = B4. Chord `[E3 B3 E4]:1/2` at the target: `"positions": ["s5f7", "s4f9", "s3f9"]` (45 + 7 = 52, 50 + 9 = 59, 55 + 9 = 64); `["s5f7", null, "s3f9"]` clears only B3; `null` clears all |
 | `invert` | `around`: pitch | `{ "op": "invert", "target": "verse/vox/bar 1-2", "around": "E4" }` |
 | `retrograde` | none; reverses event order in whole bars | `{ "op": "retrograde", "target": "verse/vox/bar 1" }` |
-| `humanize` | `amount`: `light` `medium` `heavy`; sets the render rule only | `{ "op": "humanize", "target": "chorus.2/gtr", "amount": "light" }` |
+| `humanize` | `amount`: `light` `medium` `heavy`; writes the preset name to `render.humanize` at the target's level, notes never move (§16.6) | `{ "op": "humanize", "target": "chorus.2/gtr", "amount": "light" }` |
 
 ### Batches and proposals (§15.3)
 
@@ -304,14 +308,14 @@ Every operation has `op` and `target`. They run as atomic batches, and the resul
 }
 ```
 
-- A batch is applied to a copy of the song. If any operation fails or the result does not validate, nothing changes, and errors come back with operation indexes.
+- A batch is applied to a copy of the song. If any operation fails or the result does not validate, nothing changes, and errors come back with zero-based operation indexes.
 - A batch with `author` is a **proposal**: it is shown as a diff and applied only after the user accepts. Accepted AI batches get `provenance` entries.
 - AI tools produce batches, never raw song files or MIDI.
 - Operations are deterministic: the same song and batch always give byte-identical canonical output (§15.5).
 
 ### Locks (§15.4, §4.3)
 
-A lock covers its target and everything beneath it. An operation whose target overlaps a locked path fails with `E-LOCKED`. Reads and exports ignore locks.
+A lock covers its target and everything beneath it. An operation whose target overlaps a locked path fails with `E-LOCKED`. A lock on a section path also covers every instance of that section; a lock on an instance path covers that instance only. Reads and exports ignore locks.
 
 ---
 
@@ -320,7 +324,7 @@ A lock covers its target and everything beneath it. An operation whose target ov
 | Mistake | Code |
 | --- | --- |
 | Voice durations do not equal the bar length (or pickup length) | `E-BAR-SUM` |
-| Section `bars` or `chords` count differs from `bars` (shorthands counted) | `E-BAR-COUNT` |
+| A part's bars (shorthands counted) or the harmony track's bars differ from the section's `bars` | `E-BAR-COUNT` |
 | Part missing from a section's `parts` / part not declared | `E-PART-MISSING` / `E-PART-UNKNOWN` |
 | Pickup declared but a non-tacet part or the harmony track has no `pickup` string | `E-PICKUP-MISSING` |
 | Decimal, negative or zero-denominator fraction (`0.25`) | `E-FRACTION` |
@@ -334,13 +338,13 @@ A lock covers its target and everything beneath it. An operation whose target ov
 | Syllable count differs from sung onsets | `E-LYRIC-COUNT` |
 | `!cresc` or `!dim` with no ending dynamic mark | `E-HAIRPIN-OPEN` |
 | Two events share a tag | `E-TAG-DUP` |
-| Path, tag, pattern or voicing does not resolve | `E-REF` |
-| Override fails or leaves its instance invalid | `E-OVERRIDE` |
+| Path, tag, pattern or voicing does not resolve, or an edit selector matches nothing | `E-REF` |
+| `%` as the first bar of a section | `E-REPEAT-START` |
+| Override fails or leaves its instance invalid (zero-based index, underlying code as cause) | `E-OVERRIDE` |
 | Operation touches a locked path | `E-LOCKED` |
 | Meter change not at offset 0 | `E-METER-OFFSET` |
+| Major version newer than the reader supports, or old (`jxm`) and new markers with different values | `E-VERSION` |
 | Instance id is not `<section>.<n>` in order | `E-INSTANCE-ID` |
 | `global` lacks key, meter or tempo / empty arrangement | `E-GLOBAL` / `E-ARRANGEMENT-EMPTY` |
 | Note outside the part's range | `W-RANGE` (warning) |
 | Chord-symbol event differs from the harmony track | `W-HARMONY` (warning) |
-
-The spec gives no code for `%` as a section's first bar or for an edit selector that matches nothing; see §9.8 and §13.3.

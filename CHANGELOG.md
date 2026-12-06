@@ -30,6 +30,29 @@ No versions have been released yet.
 - The specification moved from the repository root to `spec/songstencil-0.1.md`.
 - The format name is settled as Song Stencil, machine name `songstencil` (§24.1). The former prototype `jxm` and `jxmPackage` keys are mapped on import (§3, `spec/migration.md`).
 
+### Fixed
+
+Clarifications in `spec/songstencil-0.1.md` that resolve inconsistencies; companion documents updated to match.
+
+- §15.4: a lock on a section path also covers that content in every instance; a lock on an instance path covers that instance only.
+- Old (`jxm`) and new version markers with different values are rejected with `E-VERSION`; equal values read the new marker (§3, §18.3).
+- Numbers in core fields are integers; values inside `x-` fields may be any JSON number (§3.1).
+- Provenance `author` may also be `import:<format>` (§4.3).
+- Part ids, section ids, tags, pattern ids and voicing ids must not start with `x-`; part ids are not `chords` or `lyrics`; section id is not `song`; `#` is not part of a tag slug (§7.1, §8.1, §13.2, §20.1, §20.2).
+- Harmony track `chords` is an array, or a `{ "pickup", "bars" }` object when the section declares a pickup (§6.4, §8.1).
+- New code `E-REPEAT-START`: `%` as the first bar of a section (§9.8, §18.3).
+- Chords in expanded form use `positions` (`null` allowed per note); chord-symbol events carry no positions in source (§10.2).
+- Bend is a single number (pre-bend) or a list of 2 to 8 points (§11.2).
+- Chord-symbol events and drum hits take no lyric syllable (§12.2).
+- Path grammar gains `track = part-id | "chords" | "lyrics/" part-id` (§13.1).
+- An edit selector that matches nothing is `E-REF` (§13.3, §18.3).
+- Override failures are `E-OVERRIDE` with the zero-based override index and the underlying code as cause; batch error indexes are zero-based (§14.2, §15.3, §23.1).
+- `set.mods`, `scale`, `lyrics` `pickup`, `tag` / `untag` `name` (no `#`), `fingering.positions` and `humanize` (writes a preset) are defined (§15.2).
+- `insert` dropped its `at` field: the target is the point path and only `events` remains (§15.2).
+- `humanize` presets `light`, `medium`, `heavy` have values (§16.6); `render.keyswitch` is defined (§16.8); MIDI channels are numbered 1-16 (§16.9); GM programs are 0-127 counted from 0 (§22.1).
+- Custom instruments may declare `base`, `strings`, `range`, `program`, `lyrics` and `drums`; the `render` of a custom technique is vendor-defined (§20.2).
+- The example `E4:1/4(stac,acc)` now shows canonical modifier order (§9.1).
+
 ### Not yet available
 
 No implementation, CLI, fixtures or release exists.
