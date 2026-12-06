@@ -1,8 +1,8 @@
 # MusicXML import
 
-MusicXML is how a part written in MuseScore gets into Song Stencil (§22.3): export MusicXML from MuseScore, import it, and the result is a song file with the same notes, the same string and fret positions and the same techniques. This document says what the importer must preserve, what it must report, and what the fixture that proves it has to contain.
+MusicXML is how music written in MuseScore, Sibelius, Finale, Dorico or Guitar Pro gets into Song Stencil (§22.3). Export MusicXML from the notation program, import it, and the result is a song file with the same notes, the same string and fret positions, the same techniques and the song's form as sections and instances. This document says what the importer preserves, what it decides on its own, what it reports, and which fixtures prove it.
 
-> **Status: planned.** No importer exists, and the MuseScore fixture is not checked in: it has to be exported from MuseScore by a person. MuseScore could not be installed in the environment these documents were written in, and a hand-written stand-in would not test what MuseScore really writes. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0** (`songstencil import`, `importMusicXml` in the library). The fixtures under [`fixtures/musicxml-import/`](../fixtures/musicxml-import/) include a real MuseScore 3.2.3 export; a MuseScore Studio 4 export with a bend entered by hand is still wanted (section 8). Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. The command
 
@@ -10,127 +10,130 @@ MusicXML is how a part written in MuseScore gets into Song Stencil (§22.3): exp
 songstencil import lick.musicxml
 ```
 
-This writes `lick.songstencil.json` and `lick.import.report.json` next to the input ([cli.md](cli.md)). Uncompressed `.musicxml` and `.xml` files are read; compressed `.mxl` is read by unpacking its root file.
+This writes `lick.songstencil.json` and `lick.import.report.json` next to the input ([cli.md](cli.md)). Uncompressed `.musicxml` and `.xml` files are read, and compressed `.mxl` files by unpacking the score their `META-INF/container.xml` names. Both partwise and timewise scores are read.
 
 The result is one of:
 
-- a complete song that validates, or
-- a draft (`meta.draft: true`) with every missing piece listed, when the source cannot be made complete without guessing music (§22).
+- a complete song that validates (exit code `0`, or `0` with warnings), or
+- a draft (`meta.draft: true`) when the source cannot be made complete without guessing music. The song is still written, its diagnostics are printed, and the exit code is `1` when an error remains (§18.5).
 
-The importer never returns a file that claims to be complete and is not.
+The importer never writes a file that claims to be complete and is not. From the library:
 
-## 2. Rules
+```js
+import { importMusicXml, readMxl } from "songstencil";
+const { ok, song, text, diagnostics, report } = importMusicXml(xmlText, { source: "lick.musicxml" });
+```
 
-### Preserve what was supplied
+## 2. What is preserved
 
-- **Positions.** Every `<string>` and `<fret>` pair under `<notations><technical>` becomes a fixed position on its note (`@s1f15`, `"auto": false`). The importer never changes, re-resolves or drops a supplied position, even when another fingering would be easier (§17.1).
-- **Notes without a position stay without one.** The importer does not run the fingering resolver. Fingering is resolved later, in a derived model, when an export needs it (§17.2).
-- **Pitch spelling.** `<step>`, `<alter>` and `<octave>` are kept as written, then moved to sounding pitch by the part's `<transpose>` (§2 rule 3). A guitar part written an octave up is stored an octave down, with the same letter names.
-- **Durations.** `<duration>` ÷ (`<divisions>` × 4) is taken as an exact fraction. Tuplets arrive as their real fractions (`1/12`), never as rounded values.
-- **Tuning and capo.** The tab staff's `<staff-tuning>` and `<capo>` become the part's `strings` (§7.3).
-- **Everything unmapped.** An element with no Song Stencil meaning is kept in `x-musicxml` on the nearest object so a round trip can restore it (§22.3), and reported as `omitted`.
+- **Positions.** Every `<string>` and `<fret>` pair becomes a fixed position on its note (`@s1f15`). The importer never changes, re-resolves or drops a supplied position (§17.1).
+- **Notes without a position stay without one.** The importer does not run the fingering resolver; fingering is resolved later, when an export needs it (§17.2).
+- **TAB staves.** MuseScore writes a guitar as a standard staff and a linked TAB staff, with every note on both. The TAB staff's string and fret numbers, and any techniques written only there, are joined to the standard staff's notes by onset and pitch, and the TAB copies are not imported. A TAB note with no partner on the standard staff is reported as `omitted`. A part with only a TAB staff is read from it directly.
+- **Pitch spelling.** `<step>`, `<alter>` and `<octave>` are kept as written, then moved to sounding pitch by the part's `<transpose>`: a B-flat clarinet's written D5 is stored as C5, and a guitar written an octave up is stored an octave down with the same letter names. A key signature is read from a part at concert pitch when there is one.
+- **Durations.** `<duration>` ÷ (`<divisions>` × 4) as an exact fraction. Tuplets arrive as their real fractions (`1/12`), never rounded.
+- **Tuning and capo.** The TAB staff's `<staff-tuning>` and `<capo>` become the part's `strings` when they differ from the instrument's default (§7.3).
+- **Voices.** Each (staff, voice) pair of the score is one song voice, numbered in staff then voice order for the whole part. On a two-staff part (a piano), a lower-staff voice joins the upper-staff voice it keeps time with, so a left-hand chord and a right-hand chord struck together are one chord; when the rhythms differ, the hands stay separate voices.
 
-### Check, do not repair
-
-- A supplied position that does not produce the note's pitch with the imported tuning and capo is kept as written. The song fails validation with `E-POSITION` at that note, and the import is a draft. Usual cause: the tab staff's tuning or capo was not exported or was changed after the notes were entered.
-- A bar with fewer notes than the meter is padded with rests and reported (§22.3). A bar with more is not truncated: it fails with `E-BAR-SUM` and the import is a draft.
-
-### Mapping
-
-The element table is in §22.3. For the handoff the importer must handle at least:
+## 3. Mapping
 
 | MusicXML | Song Stencil |
 | --- | --- |
-| `<part>`, `<part-name>`, instrument sound | part `id`, `name`, `instrument` |
-| `<divisions>`, `<duration>`, `<time-modification>` | exact fractions |
-| `<time>`, `<key>`, `<sound tempo>` / `<metronome>` | `global`, then section events for changes |
-| `<pitch>`, `<transpose>`, `<rest>`, `<chord/>` | notes at sounding pitch, rests, chords |
-| `<tie>` | `tie` |
-| `<voice>`, `<backup>`, `<forward>` | voices |
-| `<technical>`: `<string>`, `<fret>` | fixed positions |
+| `<part>`, `<part-name>`, `<instrument-sound>`, `<midi-program>` | part `id` (a slug of the name), `name`, `instrument` (section 4) |
+| `<divisions>`, `<duration>`, `<backup>`, `<forward>`, `<chord/>` | exact fractions, voices, chords |
+| `<time>`, `<key>` | `global`, then meter and key changes |
+| `<metronome>`, `<sound tempo>` | `global.tempo`, then tempo changes. A metronome mark wins over `<sound tempo>`; a `<sound tempo>` alone that is within 0.01 of a whole number (MuseScore writes 91.9998 for 92) is rounded and reported |
+| rit., rall., accel. words followed by a tempo | a tempo ramp reaching the new tempo at the end of that bar (inferred) |
+| `<pitch>`, `<transpose>`, `<rest>` | notes at sounding pitch, rests |
+| `<unpitched>` with `<instrument>` | a drum name from that instrument's `<midi-unpitched>` (counted from 1, so 37 is MIDI note 36, `kick`), else from the note's staff position |
+| `<tie>`, `<tied>` | `tie` |
+| `<technical>`: `<string>`, `<fret>` | fixed position |
 | `<technical>`: `<bend>` with `<bend-alter>`, `<pre-bend/>`, `<release/>` | `bend` point list in semitones |
 | `<technical>`: `<hammer-on>`, `<pull-off>` | `hammer`, `pull` on the destination note |
-| `<slide>` | `slide` |
-| Palm mute, let ring, vibrato | `pm`, `letring`, `vib`. How MuseScore writes each of these must be read from the fixture export, not assumed |
-| `<harmony>` | harmony track |
-| `<lyric>`, `<syllabic>`, `<text>` | lyric syllables |
-| `<rehearsal>`, `<repeat>`, `<ending>` | sections and instances |
+| `<slur>` | on a stringed part, between two notes on one string: `hammer` (fret goes up) or `pull` (fret goes down) on the second note, reported as inferred. Otherwise `legato` on every note but the last |
+| `<slide>`, `<glissando>` | `slide` on the first note |
+| `<technical>`: `<harmonic>`, `<tap>`; x notehead; parenthesised notehead | `harm=natural` or `harm=artificial`, `tap`, `dead`, `ghost` |
+| P.M. or palm mute words (with dashes until their stop); let ring words | `pm`, `letring` on the notes they cover |
+| `<wavy-line>`, `<vibrato>`, "vib." | `vib` |
+| `<articulations>`: staccato, staccatissimo, tenuto, accent, strong accent | `stac`, `stacc`, `ten`, `acc`, `marc` |
+| `<fermata>`, `<arpeggiate>`, single-note `<tremolo>`, `<cue/>` | `fermata`, `arp`, `trem`, `cue` |
+| `<dynamics>`, `<wedge>` | dynamic marks and hairpins at the next onset of voice 1 (section 5) |
+| `<harmony>` | harmony track (section 5) |
+| `<lyric>` with `<syllabic>`, `<text>`, `<extend>` | lyric syllables (`begin`/`middle` → trailing `-`) |
+| `<repeat>`, `<ending>`, `<segno>`, `<coda>`, D.C., D.S., To Coda, Fine, `<rehearsal>` | unrolled into sections and instances (section 5) |
+| `<work-title>`, `<movement-title>`, `<creator>`, `<rights>` | `meta.title`, `composers`, `lyricists`, `copyright` |
 
-Bends: consecutive `<bend>` elements on one note become one point list, starting from 0 unless the first is a pre-bend. `<bend-alter>2</bend-alter>` is `bend=0>2`; that followed by a release is `bend=0>2>0`; a pre-bend of 2 held is `bend=2`. More than 8 points cannot be written (§11.2); the note keeps its first 8 and the entry is reported as `approximated`.
+Bends: consecutive `<bend>` elements on one note become one point list, starting from 0 unless the first is a pre-bend. `<bend-alter>2</bend-alter>` is `bend=0>2`; that followed by a release is `bend=0>2>0`; a pre-bend of 1 held is `bend=1`. A quarter-tone bend is rounded and more than 8 points are cut to 8; both are reported as `approximated`.
 
-## 3. What the report lists
+## 4. Choosing each part's instrument
 
-The conversion report (§22, [cli.md](cli.md) section 5) has one entry for each inference and each omission. Nothing the importer decided on its own is left out.
+In order, the first that gives an answer:
+
+1. The `<instrument-sound>` id, matched exactly against the instrument list (§7.2).
+2. The part name, abbreviation and instrument names, matched against each instrument's names (the longest match wins: "Alto Sax" is `sax.alto`, not `sax.soprano`).
+3. A sound id that names an instrument family (`pluck.guitar.steel` is a guitar).
+4. The TAB staff's tuning: an exact match with an instrument's tuning, else the number of strings and the lowest string (a low string below C2 is a bass).
+5. The General MIDI program.
+6. A percussion clef or unpitched notes give `drums.kit` (`percussion` when the name says so); a part with lyrics is a voice; anything else is a `piano`.
+
+A part with lyrics only ever becomes a voice, a part with a TAB staff only a stringed instrument, and a percussion part only a kit. The choice and its reason are reported as `inferred` and recorded in `provenance` at `*/<part>`.
+
+## 5. What the importer decides
+
+- **Playing order.** Repeats and voltas are unrolled, then D.C., D.S., To Coda and Fine (from `<sound>` attributes or from the words). After a jump, repeats are not taken again and only the last ending of each repeat plays.
+- **Sections.** The unrolled bars are cut where a rehearsal mark, repeat sign, volta, segno, coda, double bar, To Coda or Fine, or a jump begins or ends a stretch. A pickup opens its section with the bar after it, and a D.C. back to the start plays it as the pickup again (§5.5). A tie or hairpin that runs on into the next bar keeps a rehearsal mark or double bar from cutting there; at a repeat sign the cut is made and the tie is left off. Identical stretches become one section with several instances, and consecutive identical instances one instance with `repeat`.
+- **Variations of a section.** Lyrics that differ between passes become a `lyrics` override on the later instance. A stretch whose rehearsal mark numbers it ("Chorus 2" after "Chorus 1", as Song Stencil's own MusicXML export writes them) and that differs only in some part bars becomes an instance of the first with `replace` overrides; its section is named "Chorus". Any other stretch that differs is a section of its own, named after its rehearsal mark with a number added when the name is taken ("Verse (2)").
+- **Names.** Rehearsal marks name sections. A stretch without one is named `Section A`, `Section B` and so on, and reported.
+- **Meter, key and tempo.** A change on a section's first beat is set on the instance that brings it (§8.3), so a section reached again after a jump is still the same section. A change inside a section is a section event.
+- **Harmony.** A chord symbol lasts until the next one: a bar without `<harmony>` keeps the chord in effect, and bars before the first chord symbol are `N.C.`. Each `<harmony>` is spelled as the Song Stencil chord with the same chord tones, worked out from its `<kind>` and `<degree>` elements (MusicXML numbers degrees from the dominant chord: degree 7 is the minor seventh). MuseScore's "7sus" (suspended fourth with an added 7) is `C7sus4`. A chord with no exact spelling becomes the nearest one and is reported as `approximated`.
+- **Lyrics.** Lyrics are read from voice 1. On the second pass of a repeat the importer takes `<lyric number="2">`, and so on; when that verse does not exist it takes the first. A sung note without a syllable (a melisma or a note left without words) gets `_`.
+- **Dynamics.** A mark lands on the next onset of voice 1 in the bar; one that falls between onsets is reported. A `<wedge>` that stops with no dynamic gets the next level up (crescendo) or down (diminuendo) as its target, reported as inferred. Levels outside `pp`…`fff` map to the nearest (`pppp` → `pp`, `fp` → `f`, `sfp` → `sfz`) and are reported as `approximated`.
+- **Completion.** A voice that ends early is completed with rests and reported. A tie that does not reach a note of the same pitch at the start of the next bar played, in the same voice, is left off; so is a hairpin with no ending dynamic within its section. Both are reported as `omitted`.
+- **Tempo.** When the file gives none, 120 quarter notes per minute is used, reported and recorded in `provenance`.
+
+The importer then validates the song. If an error remains, the song is saved with `meta.draft: true`, and the report says so.
+
+### Check, do not repair
+
+- A supplied position that does not produce the note's pitch with the imported tuning and capo is kept as written. The song fails validation with `E-POSITION` at that note, and the import is a draft. Usual cause: the TAB staff's tuning or capo was not exported, or was changed after the notes were entered.
+- A bar with more notes than the meter is not truncated: it fails with `E-BAR-SUM` and the import is a draft.
+
+## 6. What the report lists
+
+The conversion report (§22, [cli.md](cli.md) section 5) has `"direction": "import"` and one entry for each kind of inference and omission, grouped by path. Paths name the source: `measure 12/lead` for a bar of a part, `*/lead` for a whole part, `song` for the score.
 
 | Category | The importer reports |
 | --- | --- |
-| `inferred` | The instrument id chosen for each part. The key's mode when `<mode>` is absent. The tempo when the file has none (120 is used). Section boundaries and names when there are no rehearsal marks (one section named from the part or title). Sections merged because their bars were identical. Bars padded with rests. Harmony bars filled with `N.C.` because the file has no `<harmony>` there |
-| `approximated` | A bend with more than 8 points. A technique mapped to the nearest Song Stencil technique |
-| `omitted` | Every element kept in `x-musicxml` and not used: layout, beaming, stems, fingering numbers, text directions, ornaments with no v0.1 name |
-| `requires-setup` | Not used by import |
+| `inferred` | Each part's instrument and why. Repeats unrolled. Section names made up. Sections reused through a numbered rehearsal mark. A TAB staff joined to its standard staff, lower-staff voices joined to upper ones. Slurs read as hammer-ons or pull-offs. Voices completed with rests. Hairpin targets. Rit. and accel. as ramps. The tempo when there is none. How harmony was carried. A draft |
+| `approximated` | Rounded `<sound tempo>`. Chord symbols with no exact spelling. Dynamics outside `pp`…`fff`. Quarter-tone pitches and bends. Bends of more than 8 points. A compound meter such as 3+2/8. A dynamic placed at the next onset |
+| `omitted` | Each kind of element not imported, once, with a count: pedal marks, fingering numbers, ornaments other than tremolo and vibrato, `<play>`, layout. TAB notes with no partner. Ties and hairpins left off. Techniques written on an instrument without strings |
 
-Each inferred value in the song also gets a `provenance` entry with `"author": "import:musicxml"` (§4.3), so a later reader can tell a guess from something the composer wrote.
-
-Supplied positions are not reported: they are preserved, which is the absence of an exception. The report does state how many notes carried positions and how many did not, in a `summary` object, so the fixture can assert that none was lost:
+Supplied positions are not reported: they are preserved, which is the absence of an exception. The `summary` object counts them so a reader can see none was lost:
 
 ```json
-"summary": { "notes": 5, "positionsSupplied": 5, "positionsPreserved": 5, "techniques": { "bend": 1, "pull": 1, "vib": 1 } }
+"summary": { "parts": 1, "sections": 1, "instances": 1, "bars": 2, "notes": 5, "positionsSupplied": 5, "positionsPreserved": 5, "techniques": { "pull": 1 } }
 ```
 
-## 4. The MuseScore fixture
+Each inferred value also has a `provenance` entry with `"author": "import:musicxml"` (§4.3).
 
-Directory: `fixtures/musicxml-import/musescore-guitar-lick/`.
+## 7. Fixtures
 
-| File | Content |
+Each directory under [`fixtures/musicxml-import/`](../fixtures/musicxml-import/) holds `input.musicxml` and the importer's expected song, report and validation result (`expected.songstencil.json`, `expected.report.json`, `expected.diagnostics.json`). `node scripts/import-fixtures.mjs` regenerates the expected files and `--check` compares them; [`packages/core/test/import.test.mjs`](../packages/core/test/import.test.mjs) runs every fixture, imports each twice to prove the output is byte-identical, and checks the points below.
+
+| Fixture | What it proves |
 | --- | --- |
-| `source.mscz` | The MuseScore score the export was made from |
-| `input.musicxml` | The uncompressed MusicXML export, unedited |
-| `SOURCE.md` | MuseScore version and build, operating system, export date, the menu path used, and the rights statement for the music |
-| `expected.songstencil.json` | The imported song, canonical form |
-| `expected.report.json` | The conversion report |
-| `expected.diagnostics.json` | Validation result of the imported song (no errors) |
+| `musescore-guitar-lick` | A real MuseScore 3.2.3 export of the §23 lick, with `source.mscz` and the compressed `input.mxl`; [SOURCE.md](../fixtures/musicxml-import/musescore-guitar-lick/SOURCE.md) says exactly how it was made. The five positions arrive unchanged (`s1f12`, `s1f15`, `s1f12`, `s1f10`, `s2f12`); the written pitches arrive as the sounding E5 G5 E5 D5 B4; the slur becomes a pull-off on the D5; the `.mxl` gives the same song; `summary` shows 5 positions supplied and 5 preserved |
+| `musescore-mismatched-fret` | The same export with the D5's fret changed to 11: the position is kept, the song is a draft, and validation reports `E-POSITION` at that note |
+| `guitar-techniques` | Hand-written: a bend and release, a held pre-bend, hammer-on, pull-off, vibrato, palm mute with dashes, slide, natural harmonic, dead note, an accented chord let ring |
+| `song-form` | Hand-written: a pickup, a repeat with first and second endings, two verses of lyrics, Fine and D.C. al Fine, a key, meter and tempo change, a hairpin, chord symbols including a slash chord and a 7sus |
+| `band-score` | Hand-written: a B-flat clarinet, a bass written an octave up, a two-staff piano with two right-hand voices, a drum kit of unpitched notes |
 
-### What the score must contain
+The tests also export every example to MusicXML, import it and export again, and require the second MusicXML to equal the first; and they export a set of transposing and octave instruments (trumpet, alto sax, horn, mandola, glockenspiel, double bass, clarinet, viola) and require each to come back as the same instrument with the same sounding pitches.
 
-Keep it to two bars so a person can check every element by eye. The lead lick from §23 is the model:
+## 8. Known limits
 
-```
-bar 1   R
-bar 2   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15 E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
-```
-
-Requirements:
-
-1. One electric guitar part with a standard staff linked to a tab staff, standard tuning, no capo.
-2. Every note entered on the tab staff, so the export carries `<string>` and `<fret>` for each one.
-3. At least one bend (a full-step bend on the G5) and one other technique (the pull-off to D5). Vibrato on the last note is wanted but may be dropped if MuseScore does not export it.
-4. Key signature E minor, 4/4, tempo 92.
-5. Original music, cleared under the terms in [LICENSING.md](../LICENSING.md). The §23 lick is the project's own.
-
-### How to produce it
-
-1. Create the score in MuseScore Studio with the requirements above.
-2. Save it as `source.mscz`.
-3. File → Export → MusicXML, uncompressed (`.musicxml`). Do not open or edit the result.
-4. Record the MuseScore version (Help → About) and the other facts in `SOURCE.md`.
-5. Check by eye that `input.musicxml` contains a `<string>` and `<fret>` for each of the five notes and a `<bend>` on the G5. If MuseScore wrote a technique differently from the table in section 2, note it in `SOURCE.md` and update this document.
-
-### What the fixture asserts
-
-- All five supplied positions arrive unchanged and fixed: `s1f12`, `s1f15`, `s1f12`, `s1f10`, `s2f12`.
-- The guitar's written pitches (an octave above sounding) arrive as the sounding pitches E5, G5, E5, D5, B4.
-- The bend is `bend=0>2` on the G5 and the pull-off is on the D5.
-- The imported song validates with no errors.
-- The report lists each inference (at least the section name and the instrument id) and each omitted element, and its `summary` shows 5 positions supplied and 5 preserved.
-- Importing twice gives byte-identical output.
-
-A second, small fixture covers the failure side: the same file with one `<fret>` edited so it no longer matches its pitch. Expected: the position is kept as written, the song is a draft, and validation reports `E-POSITION` at that note.
-
-## 5. What the specification fixes and what is left open
-
-Specified in §22.3: supplied positions are fixed and never changed; import does not run the fingering resolver; a position that contradicts its pitch is kept and makes a draft; an overfull bar makes a draft; tempo 120 and `N.C.` as reported defaults; `import:musicxml` as the provenance author. The report's optional `summary` object is in §22.
-
-Still open:
-
-- **The fixture itself.** Section 4 says how to make it. Until a real export is checked in, the mapping of palm mute, let ring and vibrato in section 2 is unverified, and the checklist item stays open.
-- **How sections are found** when a score has repeats and no rehearsal marks. §22.3 gives the principle (unroll, then merge identical stretches) and no tie-break for where a stretch starts.
+- **MuseScore 3.2.3 does not export bends.** The bend in the fixture's score is lost before the importer sees it; bends are proved by the hand-written fixture. A MuseScore Studio 4 export with a bend entered in the window is still wanted.
+- **Positions the resolver chose come back fixed.** Song Stencil's MusicXML export writes a TAB staff with the resolver's positions; MusicXML cannot say a position was automatic, so an export → import round trip fixes them.
+- **Lyric line breaks** (`/`, `//`) are not in MusicXML and are not recovered.
+- **A section's pickup plays on every instance** (§5.5). When a repeat goes back to a bar that had a pickup the first time, the importer cannot put the pickup on the repeated pass (in the score it is the last beat of the bar before); that pass becomes a section of its own.
+- **Ties into a volta** are left off at the repeat sign, because the bar after the tie depends on the pass.
+- **Not read:** trills and other ornaments, pedal marks, fingering numbers, figured bass, and the difference between slashed and unslashed grace notes (both become `grace`). Each is counted under `omitted`. Octave lines need nothing: MusicXML pitches already sound where they are written.

@@ -2,7 +2,7 @@
 
 The `songstencil` command validates a song, prints its resolved form and exports it. It is a thin shell over the [shared core](core.md): the CLI reads and writes files and formats messages, and the core does everything else, so the CLI and the apps cannot disagree about a song.
 
-> **Status: implemented in `songstencil` 0.1.0**, except `import`, which is not available yet and exits with code `2`. Install with `npm install -g songstencil`; `songstencil --help` prints the usage summary. Every command below is exercised by `packages/core/test/cli.test.mjs` and by the transcripts in [`examples/*/generated/commands.txt`](../examples/). Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0.** Install with `npm install -g songstencil`; `songstencil --help` prints the usage summary. Every command below is exercised by `packages/core/test/cli.test.mjs` and by the transcripts in [`examples/*/generated/commands.txt`](../examples/). Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Commands
 
@@ -11,7 +11,7 @@ The `songstencil` command validates a song, prints its resolved form and exports
 | `songstencil validate <file>` | Runs every validation stage (§18.1) and lists all errors and warnings | Nothing |
 | `songstencil resolve <file>` | Prints the resolved song (§10.4) in a readable bar-by-bar listing | Nothing, unless `--out` is given |
 | `songstencil export <file> --to <format>` | Exports the song or a selection as `midi`, `musicxml`, `chart`, `lyrics` or `tab` | The export and its conversion report |
-| `songstencil import <file.musicxml>` | Converts MusicXML to a song file ([musicxml-import.md](musicxml-import.md)). **Not in 0.1.0** | The song file and its conversion report |
+| `songstencil import <file.musicxml>` | Converts a MusicXML score (`.musicxml`, `.xml` or compressed `.mxl`) to a song file ([musicxml-import.md](musicxml-import.md)) | The song file and its conversion report |
 | `songstencil format <file>` | Prints the canonical form (§19). `--write` replaces the file; `--check` only reports | Nothing, unless `--write` is given |
 | `songstencil hash <file>` | Prints the `songHash` (§19.3) | Nothing |
 | `songstencil apply <file> <batch.json>` | Applies an operation batch atomically (§15.3) and prints the new canonical form. `--write` replaces the file | Nothing, unless `--write` is given |
@@ -54,7 +54,7 @@ warning W-RANGE verse/vox/bar 3/@1/4: D6 is above the part's range (C3–C6).
 
 Rules:
 
-- A command never writes a partial set of outputs. If the exit code is not `0`, no output file was created or changed.
+- A command never writes a partial set of outputs. If the exit code is not `0`, no output file was created or changed, with one exception: `import` saves a score it cannot make complete as a draft (`meta.draft: true`) with its report, prints the errors and exits `1` ([musicxml-import.md](musicxml-import.md) section 1). A score that cannot be read at all writes nothing.
 - `--strict` turns a run with warnings and no errors into exit code `1`.
 - `validate` exits `0` for a draft whose only problems are completeness issues, and says the file is a draft. A draft's completeness issues are shown as warnings (§18.5).
 - Scripts should test for `0` and treat everything else as failure; codes `1` to `4` exist so a person can tell what kind.
@@ -175,7 +175,25 @@ The report is written on every successful conversion, including when it has no e
 
 What each converter puts in `entries` is listed in [midi-export.md](midi-export.md) and [musicxml-import.md](musicxml-import.md).
 
-## 6. Examples
+## 6. Importing MusicXML
+
+```
+songstencil import <file.musicxml|.xml|.mxl> [--out <dir>] [--force] [--report <path>|-] [--name <name>] [--json]
+```
+
+- A file that starts with the ZIP signature is read as compressed MusicXML (`.mxl`), whatever its extension; anything else as an XML text file in UTF-8 or UTF-16.
+- The song is written as `<stem>.songstencil.json` and the report as `<stem>.import.report.json` (section 3), next to the score or in `--out`. `--report <path>` puts the report elsewhere; `--report -` prints it on standard output instead of writing it.
+- Neither file is replaced without `--force` (exit code `4`), so an import never overwrites a song someone has edited.
+- The diagnostics of the imported song are printed like those of `validate`. Exit code `0` means a complete song; `1` means a draft was written and its errors listed; a file that is not a MusicXML score fails with `E-SYNTAX` and writes nothing.
+- `--json` prints `{ "ok", "draft", "diagnostics", "output", "report", "summary" }`, where `summary` counts parts, sections, bars, notes and supplied and preserved positions.
+
+```
+$ songstencil import lick.musicxml
+wrote lick.songstencil.json
+report: lick.import.report.json (4 entries)
+```
+
+## 7. Examples
 
 Validate, then read what the renderer will see:
 
@@ -228,7 +246,7 @@ songstencil export sketch.songstencil.json --to midi --parts gtr --bars chorus.2
 | `--show-gaps` | Also list unfinished material outside the selection | §18.5 |
 | `--out <dir>`, `--force`, `--report <path>` | Where outputs go | |
 
-## 7. What the specification fixes and what is left to the CLI
+## 8. What the specification fixes and what is left to the CLI
 
 Specified: the selection object and its rules (§18.5), the codes `E-SELECTION`, `E-DRAFT` and `E-CHANNELS` (§18.3), the diagnostic object (§18.6) and the conversion report's fields (§22).
 

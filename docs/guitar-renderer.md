@@ -61,7 +61,7 @@ Properties of every entry (§17.5), checked by script when the table was generat
 5. Choose among the rest with the fingering rule in section 3. If two entries give the same cost, the id that sorts first wins.
 6. If nothing is left, fail with `E-UNPLAYABLE` and ask for an explicit voicing.
 
-Not covered: extended chords other than `9` (`maj9`, `m9`, `11`, `13` and their variants), altered chords, most slash chords, and any part that is not a six-string guitar in standard tuning. Those need a voicing in the song file. Basses, ukulele, banjo, twelve-string and alternate tunings have no table in this draft.
+Not covered: extended chords other than `9` (`maj9`, `m9`, `11`, `13` and their variants), altered chords, most slash chords, and any part that is not a six-string guitar in standard tuning. When no table entry matches, on a guitar or on any other stringed instrument or tuning (bass, ukulele, mandolin, banjo, twelve-string, open tunings), the resolver generates candidate shapes by the rules in §17.5: open-position shape first, a bass plays the root. Only a chord that cannot be fitted on the strings fails with `E-UNPLAYABLE`.
 
 ## 3. Tie-break rules
 
