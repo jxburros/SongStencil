@@ -103,7 +103,7 @@ Seven rules decide every open question in this spec; when a new feature is desig
 
 ## 3. File and package format
 
-Early draft migration: when importing a prototype file with the former `jxm` version key, map it to `songstencil`; map `jxmPackage` to `songstencilPackage` in a legacy package manifest. Reject conflicting old and new markers. Preserve musical content, extensions and the original file. Write the new names on explicit save and regenerate cached exports whose hashes changed.
+Early draft migration: when importing a prototype file with the former `jxm` version key, map it to `songstencil`; map `jxmPackage` to `songstencilPackage` in a legacy package manifest. Reject a file that carries both an old and a new marker with different values (`E-VERSION`); when the values are equal, read the new one. Preserve musical content, extensions and the original file. Write the new names on explicit save and regenerate cached exports whose hashes changed.
 
 A song is one UTF-8 JSON file named `<name>.songstencil.json`; an optional `.songstencil.zip` zip package adds attachments but never musical content.
 
@@ -112,7 +112,7 @@ A song is one UTF-8 JSON file named `<name>.songstencil.json`; an optional `.son
 - Encoding: UTF-8, no byte-order mark, Unix line endings (LF), final newline.
 - Content: one JSON object conforming to RFC 8259. Comments are not allowed; human notes go in `annotations` (§4).
 - Strings are Unicode NFC-normalized.
-- Numbers in the source are integers only. All non-integer musical quantities are fraction strings (§5.1).
+- Numbers in core fields are integers only. All non-integer musical quantities are fraction strings (§5.1). Values inside `x-` fields belong to their vendor and MAY be any JSON number (§20.1).
 - Media type (proposed): `application/vnd.songstencil+json`.
 - A song file MUST be fully meaningful on its own. No musical information may live only in the package.
 
@@ -183,7 +183,7 @@ A song file is one object with ten top-level keys, always in this order (canonic
 | `arrangement` | yes | Ordered instances of sections, at least one |
 | `annotations` | no | Notes on intent, performance or production attached to paths |
 | `locks` | no | Paths that operations and generators MUST NOT change |
-| `provenance` | no | Who wrote what: human or a named AI provider, per path |
+| `provenance` | no | Who wrote what: human, a named AI provider or an importer, per path |
 
 Any object at any level MAY also carry `x-<vendor>` keys (§20).
 
@@ -237,7 +237,7 @@ Any object at any level MAY also carry `x-<vendor>` keys (§20).
 
 - Annotation `kind` is one of `intent`, `performance`, `production`, `note`. Annotations never change rendering; render-affecting instructions belong in render rules.
 - A lock covers its target and everything beneath it. Operations touching a locked target fail validation (§15.4) unless the lock is removed first.
-- `author` is `human`, or `ai:<provider>` optionally with `:<model>`. Provenance is informational and survives every operation.
+- `author` is `human`, `ai:<provider>` optionally with `:<model>`, or `import:<format>` for values an importer guessed (`import:midi`, §22.2). Provenance is informational and survives every operation.
 
 ## 5. Timing model
 
@@ -373,7 +373,7 @@ Alterations: `b5`, `#5`, `b9`, `#9`, `#11`, `b13`, written in that order after t
 
 ### 6.4 Harmony track
 
-Each section carries a `chords` array, one music string per bar, using chord symbols as events (§9.6). The harmony track is the song's official harmony: chord charts, Roman-numeral analysis and AI reasoning read it. Parts may play anything; a part that disagrees with the harmony track is allowed and flagged as a warning only when a renderer is asked to derive voicings from it.
+Each section carries a `chords` harmony track, one music string per bar, using chord symbols as events (§9.6); a section with a pickup also gives the pickup's harmony (§8.1). The harmony track is the song's official harmony: chord charts, Roman-numeral analysis and AI reasoning read it. Parts may play anything; a part that disagrees with the harmony track is allowed and flagged as a warning only when a renderer is asked to derive voicings from it.
 
 ### 6.5 Roman numerals (computed)
 
@@ -399,7 +399,7 @@ A part is one line of music that runs through the whole song; it names an instru
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | Unique slug: lowercase letters, digits, `-`; starts with a letter; ≤ 32 characters |
+| `id` | yes | Unique slug: lowercase letters, digits, `-`; starts with a letter; ≤ 32 characters. MUST NOT start with `x-` (§20.1) and MUST NOT be `chords` or `lyrics`, which are reserved path names (§13.1) |
 | `name` | yes | Display name for scores and track names |
 | `instrument` | yes | Instrument id from §7.2 or a custom one from `definitions.instruments` |
 | `role` | no | `lead`, `rhythm`, `bass`, `harmony`, `melody`, `vocal-lead`, `vocal-backing`, `drums`, `percussion`, `pad`, `fx` |
@@ -437,7 +437,7 @@ The list grows additively. Each instrument id also maps to a General MIDI progra
 
 ### 7.4 Drum parts
 
-Parts with `drums.kit` or `percussion` use drum names instead of pitches (§9.7). Each name maps to a General MIDI drum note; custom kits remap names in `definitions.instruments`.
+Parts with `drums.kit` or `percussion` use drum names instead of pitches (§9.7). Each name maps to a General MIDI drum note; a custom kit remaps names with the `drums` field of a custom instrument in `definitions.instruments` (§20.2).
 
 ## 8. Form: sections, instances, arrangement
 
@@ -455,7 +455,7 @@ Sections define reusable blocks of bars for every part; the arrangement plays th
   "key": { "tonic": "E", "mode": "minor" },
   "tempo": { "bpm": 92, "unit": "1/4" },
   "events": [ ],
-  "chords": ["Em:1/2 C:1/2", "G:1/2 D:1/2", "…"],
+  "chords": { "pickup": "N.C.:1/4", "bars": ["Em:1/2 C:1/2", "G:1/2 D:1/2", "…"] },
   "parts": {
     "gtr":  { "defaults": { "pattern": "strum8", "dynamics": "mf" }, "pickup": "R:1/4", "bars": ["{Em}:1/2 {C}:1/2", "…"] },
     "lead": "tacet",
@@ -467,13 +467,13 @@ Sections define reusable blocks of bars for every part; the arrangement plays th
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | Unique slug, same rules as part ids; MUST NOT contain `.` |
+| `id` | yes | Unique slug, same rules as part ids; MUST NOT contain `.`; MUST NOT be `song`, which is a reserved path scope (§13.1). `chords` and `lyrics` are excluded for section ids too, so a reserved word never names two things |
 | `name` | yes | Display name ("Pre-Chorus") |
 | `bars` | yes | Number of full bars, integer ≥ 1 |
 | `pickup` | no | Length of a partial bar 0 (§5.5) |
 | `meter`, `key`, `tempo` | no | Values set at the section's start; when absent, the values in effect carry over from the previous instance |
 | `events` | no | Mid-section changes of meter, key, tempo (§8.2) |
-| `chords` | yes | Harmony track: exactly `bars` music strings, plus `pickup` if declared, using chord symbols |
+| `chords` | yes | Harmony track using chord symbols (§9.6). Without a pickup: an array of exactly `bars` music strings. With a pickup: an object `{ "pickup": "<music string>", "bars": [ … ] }`, shaped like a part entry. The object form is used only when the section declares a pickup |
 | `parts` | yes | An entry for **every** part in the song (completeness) |
 | `lyrics` | no | Syllables for vocal parts (§12) |
 
@@ -538,7 +538,7 @@ Read left to right: **what** sounds, **how long**, **how it is played**, **where
 
 ```
 E4:1/4
-E4:1/4(acc,stac)
+E4:1/4(stac,acc)
 G5:1/4(bend=0>2)@s1f15#hook-peak
 [E3 B3 E4]:1/2(arp=up)
 R:1/8
@@ -587,7 +587,7 @@ A4:1/4(dyn=ff)
 
 ### 9.6 Chord symbols in the harmony track
 
-In a section's `chords` array, events use bare chord symbols (no braces) or `N.C.`: `"C:1/2 G/B:1/2"`, `"N.C.:1"`. Every bar of the harmony track MUST sum to the bar length like any part.
+In a section's `chords` harmony track (§8.1), events use bare chord symbols (no braces) or `N.C.`: `"C:1/2 G/B:1/2"`, `"N.C.:1"`. Every bar of the harmony track MUST sum to the bar length like any part.
 
 ### 9.7 Drum names (v0.1)
 
@@ -604,7 +604,7 @@ These are the only shorthands, and each counts as a defined number of bars towar
 | `%` | repeat the previous bar of this part exactly | 1 bar |
 | `%*n` | repeat the previous bar n times | n bars |
 
-`%` MUST NOT be the first bar of a section. `%` copies the previous bar's events, modifiers and positions but not its tags (tags are unique, §13.2).
+`%` MUST NOT be the first bar of a section (`E-REPEAT-START`); a pickup is not a previous bar. `%` copies the previous bar's events, modifiers and positions but not its tags (tags are unique, §13.2).
 
 ### 9.9 Dynamics marks
 
@@ -647,7 +647,7 @@ Anywhere a music string is allowed, a writer MAY instead put an object `{ "event
 | `drum` / `drums` | `drum` / `drumset` | Drum name / array of names |
 | `mark` | `dynamic` | `pp` … `fff`, `cresc`, `dim`, `sfz` |
 | `mods` | optional | Object: flag → `true`, valued → number, string or array |
-| `position` | optional | `{ string, fret, auto }` for notes; for chords and fingered symbols, `positions`: array aligned with `pitches` |
+| `position` | optional | `{ string, fret, auto }` for notes. Chords use `positions` instead: an array aligned with `pitches`, with `null` for a note that has no position. Chord-symbol events carry neither in the source; their fingering is a voicing (§16.5), recorded in the resolved form (§17.5) |
 | `tag` | optional | Tag slug without `#` |
 
 ### 10.3 Conversion rules
@@ -696,7 +696,7 @@ Every modifier name comes from a closed list in this section or from a custom de
 | `trem` | fraction | Tremolo picking at that subdivision: `trem=1/32` | on the note |
 | `arp` | `up`, `down` | Roll a chord's notes in the given direction | on a chord |
 
-Rules: `hammer`, `pull` and flag `slide` MUST connect two notes on the same string (§17.3). A bend's point list has 2–8 values; points are spaced evenly across the note's duration unless the renderer's bend rule says otherwise.
+Rules: `hammer`, `pull` and flag `slide` MUST connect two notes on the same string (§17.3). A bend's value is either a single number (a pre-bend held for the whole note) or a point list of 2–8 values; points are spaced evenly across the note's duration unless the renderer's bend rule says otherwise.
 
 ### 11.3 Other modifiers
 
@@ -738,7 +738,7 @@ Lyrics are stored as syllables aligned one-to-one with a vocal part's sung notes
 
 ### 12.2 Syllable tokens
 
-Each bar's string is whitespace-separated tokens, consumed in order by that bar's **sung onsets**: notes and chords in voice 1 that are not tie continuations and not `cue`. Rests, tie continuations and grace notes take no syllable.
+Each bar's string is whitespace-separated tokens, consumed in order by that bar's **sung onsets**: notes and chords in voice 1 that are not tie continuations and not `cue`. Rests, tie continuations, grace notes, chord-symbol events and drum hits take no syllable.
 
 | Token | Meaning |
 | --- | --- |
@@ -765,6 +765,8 @@ A second verse uses the same section and changes only its words through an overr
 
 If verse 2's melody also changes, its note override and its lyric override MUST leave syllable counts matching.
 
+The same holds for every edit. An operation that changes the number of sung onsets in a bar of a vocal part that has lyrics (for example `replace`, `insert`, `delete` or `tacet`) MUST be accompanied, in the same batch or override list, by a `lyrics` change that restores the match. Counts are checked once, after the whole batch or override list has run, so the order of the two operations does not matter; a mismatch that remains is `E-LYRIC-COUNT`. No operation invents, drops or moves syllables on its own.
+
 ### 12.4 Unsung text
 
 Text shown with lyrics but not sung ("(x2)", spoken lines) is an annotation of kind `note` on the section or instance, not a lyric. Readable lyric sheets include it; renderers ignore it.
@@ -776,8 +778,9 @@ Anything in a song can be pointed at by a path (where it is) or a tag (what it i
 ### 13.1 Paths
 
 ```
-path     = scope ("/" part)? ("/" bars)? ("/" point)? ("/v" voice)?
+path     = scope ("/" track)? ("/" bars)? ("/" point)? ("/v" voice)?
 scope    = section-id | instance-id | "song" | "#" tag
+track    = part-id | "chords" | "lyrics/" part-id
 bars     = "bar " n | "bar " n "-" m | "pickup"
 point    = "@" fraction
 ```
@@ -803,7 +806,7 @@ Parsing note: `/` separates path segments, but a point's fraction also contains 
 
 ### 13.2 Tags
 
-- A tag is a slug: lowercase letters, digits, `-`, `_`, starting with a letter, ≤ 48 characters.
+- A tag is a slug: lowercase letters, digits, `-`, `_`, starting with a letter, ≤ 48 characters. It MUST NOT start with `x-` (§20.1). The `#` is how a tag is written in music strings and paths; it is not part of the slug.
 - Tags are unique across the **source file**. A tag inside a section definition names that event in every instance; in the resolved song it is qualified by instance (`#hook-peak@chorus.2`).
 - A tag follows its event through moves, transposes and reorders. Deleting the event deletes the tag; operations that would leave a dangling reference (annotation, lock, override) are errors.
 - Tags MAY also name a range: `"tags": { "big-riff": "chorus/lead/bar 1-2" }` at the top of `definitions`. A range tag is resolved to its path whenever used.
@@ -822,7 +825,7 @@ Selectors widen a scope or part segment to several matches:
 | `verse/vox/bar 1-8/[pitch>=E5]` | Notes at or above E5 in that range |
 | `*/lead/[mod=bend]` | Every bent note in the lead part |
 
-Filters inside the final `[ ]` in v0.1: `pitch` with `= != < <= > >=`, `mod=<name>`, `type=<event type>`, `tag=<slug>`, `voice=<n>`. A selector that matches nothing is a warning for read operations and an error for edit operations.
+Filters inside the final `[ ]` in v0.1: `pitch` with `= != < <= > >=`, `mod=<name>`, `type=<event type>`, `tag=<slug>`, `voice=<n>`. A selector that matches nothing is a warning (`W-EMPTY-SELECTOR`) for read operations and an error (`E-REF`) for edit operations.
 
 ### 13.4 Definition vs. instance edits
 
@@ -848,7 +851,7 @@ A value set at a level applies to everything beneath it until a lower level sets
 
 - Overrides are operations (§15) whose targets are relative to the instance: `"target": "lead/bar 2"` inside `chorus.2` means `chorus.2/lead/bar 2`. A target MUST NOT name a different instance or the definition.
 - They run in list order against a fresh copy of the section. A later override sees the result of earlier ones.
-- After all overrides run, the instance MUST still be complete and valid (§18). An override that breaks a bar sum or a lyric count is an error reported against that override's index.
+- After all overrides run, the instance MUST still be complete and valid (§18). An override that fails, or that breaks a bar sum or a lyric count, is reported as `E-OVERRIDE` with the override's zero-based index in the list and the underlying code (for example `E-LYRIC-COUNT`) as its cause. A problem that only appears after several overrides have run is reported against the first override that introduced it.
 - Changing the definition does not rewrite overrides. An override whose target no longer resolves (bar removed, tag deleted) is an error, so the app can ask the user how to fix it rather than guess.
 
 **Edit only what changes.** Replacing a bar shadows that entire bar in the instance. An editor changing one event SHOULD target its offset or tag and preserve the other events as inherited. A replacement at an event may supply a sequence spanning exactly the original event duration. A tag used by an instance override resolves only within that instance. If the anchor disappears, report the stale override and preserve the source.
@@ -889,21 +892,21 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 | Op | Fields | Effect |
 | --- | --- | --- |
 | `replace` | `with`: music string(s) or expanded bar(s) | Replace the targeted bar(s) or event. Bar count MUST match the target range |
-| `set` | any of `dynamics`, `pattern`, `voicing`, `mods`, `render`, `meter`, `key`, `tempo` | Set values at the target's level (§14.1) |
+| `set` | any of `dynamics`, `pattern`, `voicing`, `mods`, `render`, `meter`, `key`, `tempo` | Set values at the target's level (§14.1). `mods` is an expanded modifier object (§10.2) merged into each targeted event: a named modifier replaces the event's value for that name |
 | `unset` | `keys`: array | Remove values so the level above applies again |
 | `transpose` | `by`: semitones (integer); `spelling`: `key` (respell for the key in effect, default), `sharps`, `flats`, `keep` | Move pitches. Chord symbols in the harmony track move only if the target includes `chords` |
 | `octave` | `by`: integer octaves | Shorthand for `transpose` by 12 × n, spelling `keep` |
 | `shift` | `by`: signed fraction | Move events in time within their bars. Events pushed past a barline are an error unless `spill: true`, which carries them into the next bar and re-validates both |
-| `scale` | `factor`: fraction | Multiply durations and offsets (augmentation or diminution); target MUST be whole bars and the result MUST still fill them |
-| `insert` | `at`: point path; `events`: music string | Insert events at a point, replacing an equal span of rest; error if the span is not rest |
+| `scale` | `factor`: fraction > 0 | Multiply durations and offsets, measured from the start of the target (augmentation or diminution). The target MUST be whole bars and the bar count never changes: with a factor below 1 the freed time at the end is filled with rests; with a factor above 1 anything pushed past the end of the target MUST be rest and is dropped, otherwise the operation fails. A scaled note that crosses a barline is split into tied notes |
+| `insert` | `events`: music string | Insert events at the target, which MUST be a point path (§13.1), replacing an equal span of rest in that voice; error if the span is not rest. New sung notes in a part with lyrics need a matching `lyrics` change (§12.3) |
 | `delete` | — | Replace targeted events with rests of the same duration |
 | `tacet` | — | Make the targeted part rest for the whole instance or section |
-| `lyrics` | `bars`: syllable strings | Replace lyric bars for the targeted vocal part |
-| `tag` / `untag` | `name` | Add or remove a tag on the targeted event |
-| `fingering` | `positions` | Set or clear (`null`) string/fret positions (§17) |
+| `lyrics` | `bars`: syllable strings; `pickup`: syllable string (optional) | Replace lyric bars for the targeted vocal part, and the pickup's lyric when `pickup` is given |
+| `tag` / `untag` | `name`: tag slug without `#` | Add or remove a tag on the targeted event |
+| `fingering` | `positions` | Set or clear string/fret positions (§17). For a note target, one position: `"s1f15"` or `{ "string": 1, "fret": 15 }`. For a chord target, an array aligned with its pitches, low to high, where a `null` entry clears that note. `null` in place of the whole value clears every targeted position. A target matching several events applies the same value to each. The operation always writes fixed positions: an `auto` field, if present, MUST be `false` |
 | `invert` | `around`: pitch | Mirror pitches around a pivot (melodic inversion), spelling `key` |
 | `retrograde` | — | Reverse event order within the targeted whole bars |
-| `humanize` | `amount`: `light`, `medium`, `heavy` | Sets the render rule only; written notes never move (§16.6) |
+| `humanize` | `amount`: `light`, `medium`, `heavy` | Sets `render.humanize` to that preset at the target's level (§16.6); written notes never move |
 
 ### 15.3 Batches and proposals
 
@@ -917,13 +920,13 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 }
 ```
 
-- A batch is applied to a copy of the song. If any operation fails or the result does not validate, nothing changes and the errors are returned with operation indexes.
+- A batch is applied to a copy of the song. If any operation fails or the result does not validate, nothing changes and the errors are returned with zero-based operation indexes.
 - A batch with an `author` is a **proposal**: apps show its diff and apply it only after the user accepts. Accepted AI batches add `provenance` entries automatically.
 - AI tools MUST produce batches, never raw song files or MIDI. This keeps a model's mistakes from corrupting a song (the same rule Song Deck enforces today).
 
 ### 15.4 Locks
 
-An operation whose target overlaps a locked path (§4.3) fails with `E-LOCKED`. Operations that only read (analysis, export) ignore locks.
+An operation whose target overlaps a locked path (§4.3) fails with `E-LOCKED`. A lock on a section path also covers that content in every instance of the section, so an instance override cannot change it; a lock on an instance path covers that instance only. Operations that only read (analysis, export) ignore locks.
 
 ### 15.5 Determinism
 
@@ -994,7 +997,7 @@ A chord-symbol event uses, in order: its `voicing` modifier, the cascade's `voic
 
 - **Swing**: within each pair of `unit` notes, the off-beat note starts late so the pair's lengths are in `ratio` (`2/1` = triplet swing, `3/2` = light). Swing applies to events whose written offset falls on an off-beat `unit` position. Off by default.
 - **Offset** (push and pull): constant shift of rendered onsets; negative = ahead of the beat. Default `0`.
-- **Humanize**: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`. Off by default.
+- **Humanize**: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`. Off by default. In place of the object, `humanize` MAY be a preset name: `light` = `{ "timing": "1/512", "velocity": 4 }`, `medium` = `{ "timing": "1/256", "velocity": 8 }`, `heavy` = `{ "timing": "1/128", "velocity": 12 }`. The `humanize` operation (§15.2) writes the preset name.
 
 ### 16.7 Seeded randomness
 
@@ -1016,9 +1019,11 @@ Every random value is drawn from a deterministic generator: SplitMix64 seeded wi
 | `letring` | Note held until its string sounds again or the instance ends |
 | `trem` | Repeated notes at the given subdivision |
 
+`render.keyswitch` is an object mapping a technique name (`pm`, `dead`, `harm`) to a MIDI note number (integer 0–127). When set, the exporter sounds that note on the part's channel immediately before each affected event and lists it in the conversion report as `requires-setup` (§22). It is absent by default.
+
 ### 16.9 MIDI channel modes
 
-`render.midi.channelMode` is `single` (one channel per part, default for non-stringed parts) or `per-string` (one channel per string, so bends on one string do not bend the others; default for guitars and basses whose notes have positions). Per-string mode uses consecutive channels from `render.midi.channel` (default: the next free channels, skipping 10).
+`render.midi.channelMode` is `single` (one channel per part, default for non-stringed parts) or `per-string` (one channel per string, so bends on one string do not bend the others; default for guitars and basses whose notes have positions). Per-string mode uses consecutive channels from `render.midi.channel` (default: the next free channels, skipping 10). Channels are numbered 1–16.
 
 ## 17. Guitar fingering resolution
 
@@ -1085,8 +1090,8 @@ Validators MUST report every problem found, not just the first, each with a code
 | --- | --- |
 | `E-PART-MISSING` | A section's `parts` lacks an entry for a declared part |
 | `E-PART-UNKNOWN` | A section's `parts` names a part that is not declared |
-| `E-BAR-COUNT` | A part's `bars` (counting shorthands) or the `chords` array does not equal the section's `bars` |
-| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string |
+| `E-BAR-COUNT` | A part's `bars` (counting shorthands) or the harmony track's bars do not equal the section's `bars` |
+| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string (for the harmony track, `chords` is not in its object form, §8.1) |
 | `E-BAR-SUM` | A voice's durations in a bar do not equal the bar length in effect (or the pickup length) |
 | `E-TIE-DANGLING` | A `tie` has no following note of the same pitch in the same voice and part |
 | `E-LYRIC-COUNT` | A lyric bar's syllables do not match that bar's sung onsets |
@@ -1107,11 +1112,12 @@ Validators MUST report every problem found, not just the first, each with a code
 | `E-LEGATO-STRING` | `hammer`, `pull` or `slide` crosses strings |
 | `E-UNPLAYABLE` | Fingering resolution failed (§17.3) |
 | `E-TAG-DUP` | Two events share a tag |
-| `E-REF` | A path, tag, pattern or voicing does not resolve |
-| `E-OVERRIDE` | An override fails or leaves its instance invalid; reported with its index |
+| `E-REF` | A path, tag, pattern or voicing does not resolve, or an edit selector matches nothing (§13.3) |
+| `E-REPEAT-START` | `%` is the first bar of a section (§9.8) |
+| `E-OVERRIDE` | An override fails or leaves its instance invalid; reported with its zero-based index and the underlying code as its cause (§14.2) |
 | `E-LOCKED` | An operation targets a locked path |
 | `E-METER-OFFSET` | A meter change not at offset 0 |
-| `E-VERSION` | Major version newer than the reader supports |
+| `E-VERSION` | Major version newer than the reader supports, or conflicting old and new version markers (§3) |
 
 ### 18.4 Warnings
 
@@ -1172,6 +1178,7 @@ Apps add their own data through `x-` fields and add their own vocabulary through
 - Any object MAY carry keys of the form `x-<vendor>` (`x-luthier`, `x-songdeck`, `x-musescore`). The vendor slug is lowercase letters, digits and `-`.
 - The value is any JSON. Its meaning is owned by that vendor.
 - Every reader and writer MUST preserve `x-` fields it does not understand, unchanged, when it rewrites a file. Operations that copy an object (instances, `%`) copy its `x-` fields; operations that delete it delete them.
+- So that an extension key can never be mistaken for a name, part ids, section ids, tags, pattern ids and voicing ids MUST NOT start with `x-`. In any object keyed by such names, a key of the form `x-<vendor>` is extension data. Custom vocabulary names always contain a dot after the vendor (`x-<vendor>.<name>`, §20.2), so they never collide.
 - `x-` data MUST NOT be required to understand, render or validate the core song. If removing all `x-` fields changes how the song sounds or prints, the extension is misused.
 
 Examples:
@@ -1186,7 +1193,7 @@ Examples:
 
 ### 20.2 Custom vocabulary
 
-Custom articulations, techniques, instruments, patterns and voicings are declared in `definitions` and then used by name like built-ins. Custom articulation and technique names MUST be prefixed `x-<vendor>.` so they never collide with future standard names.
+Custom articulations, techniques, instruments, patterns and voicings are declared in `definitions` and then used by name like built-ins. Custom articulation, technique and instrument names MUST be prefixed `x-<vendor>.` so they never collide with future standard names.
 
 ```json
 "definitions": {
@@ -1200,8 +1207,9 @@ Custom articulations, techniques, instruments, patterns and voicings are declare
 ```
 
 - Every custom articulation or technique MUST declare `fallback`: a standard name (or `none`) used by tools that cannot apply its own render rule. This keeps every file renderable everywhere.
-- A custom instrument MUST declare a `base` standard instrument for GM program, transposition and defaults it does not override.
-- Patterns and voicings need no prefix; they are always local to the file.
+- The `render` object of a custom articulation or technique is defined by its vendor and MAY hold any JSON. Tools that do not recognise it apply `fallback`.
+- A custom instrument MUST declare a `base` standard instrument, which supplies every default it does not override. It MAY override `strings` (§7.3), `range`, `program` (General MIDI program, integer 0–127, numbered as in §22.1), `lyrics` (`true` lets a non-voice instrument carry lyrics, §12.1) and, for drum kits, `drums`: an object mapping drum names from §9.7 to MIDI note numbers (integers 0–127). Written transposition always comes from `base` in v0.1.
+- Patterns and voicings need no prefix; they are always local to the file. Their ids MUST NOT start with `x-` (§20.1).
 
 ### 20.3 Promotion
 
@@ -1247,7 +1255,7 @@ Imports and edit batches enter as a song file; only a validated, resolved song r
 - Standard MIDI File, **Type 1**, **960 PPQ**. Ticks = fraction × 4 × 960 (a quarter note = 960). Fractions that do not land on a whole tick are rounded to the nearest tick, half up; this is the only rounding in Song Stencil.
 - Track 0: tempo map (from tempo events and ramps; ramps written as one tempo event per 1/16 note), time signatures, key signatures, and a **marker per instance** (`Verse 2`), so a DAW shows the song form.
 - One track per part, named with the part `name`. Stringed parts in `per-string` mode use one channel per string (§16.9) on the same track. Drums use channel 10 with the GM map below.
-- Program changes from the instrument's GM program (guitar.acoustic 25, guitar.electric 27 clean, guitar.nylon 24, bass.electric 33, piano 0, organ 16, strings.violin 40, voice.\* 52 choir "aah" as a placeholder) unless `render.midi.program` sets one.
+- Program changes from the instrument's GM program (guitar.acoustic 25, guitar.electric 27 clean, guitar.nylon 24, bass.electric 33, piano 0, organ 16, strings.violin 40, voice.\* 52 choir "aah" as a placeholder) unless `render.midi.program` sets one. Program numbers are 0–127, counted from 0 as in the MIDI program-change message.
 - Export options: `split: "parts"` writes one file per part (each with the tempo map and markers) for DAW drag-and-drop; `feel: false` renders written timing only (no swing or humanize) for editing.
 - GM drum notes: kick 36, kick.2 35, snare 38, snare.rim 37, snare.ghost 38 (velocity × 0.4), stick 37, clap 39, hh.closed 42, hh.pedal 44, hh.open 46, tom.high 50, tom.mid 47, tom.low 45, tom.floor 41, crash 49, crash.2 57, ride 51, ride.bell 53, china 52, splash 55, tamb 54, cowbell 56, shaker 70.
 
@@ -1429,7 +1437,7 @@ This 10-bar song is a valid, complete Song Stencil 0.1 file: three parts, four s
 - Every section has an entry for `vox`, `lead` and `gtr` (tacet counts).
 - Every bar sums to `1` (4/4): for example the lead lick is 1/4 + 1/4 + 1/8 + 1/8 + 1/4.
 - Every position produces its pitch: `G5@s1f15` = E4 (64) + 15 = 79 = G5; the pull-off goes from fret 12 to fret 10 on the same string.
-- Lyric counts match sung onsets: verse bar 1 has three notes after the rest and three syllables. In `chorus.2` the melody override adds a note to bar 2, so the lyric override supplies two syllables (`right now`); without it, validation fails with `E-LYRIC-COUNT` on override 1.
+- Lyric counts match sung onsets: verse bar 1 has three notes after the rest and three syllables. In `chorus.2` the melody override adds a note to bar 2, so the lyric override supplies two syllables (`right now`); without it, validation fails with `E-OVERRIDE` at override index 1 (the `replace`), cause `E-LYRIC-COUNT`.
 - The tag `#hook-peak` is unique in the source and appears in the resolved song as `#hook-peak@chorus.1` and `#hook-peak@chorus.2`.
 
 ### 23.2 Resolved layout
