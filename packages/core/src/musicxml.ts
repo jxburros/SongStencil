@@ -189,6 +189,8 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
     let lastSig = "";
     let lastTempo = "";
     const seenInst = new Set<string>();
+    // A hairpin (§9.9) runs until the next dynamic mark in the part, or to the end of the song.
+    const wedge = { open: false };
     const ties = tieContinuations(resolved.bars, pid);
     let measureNo = 0;
     resolved.bars.forEach((b, bi) => {
@@ -246,7 +248,11 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
         for (const e of b.events ?? []) {
           if (!e.tempo) continue;
           const offset = ticks(Frac.parse(e.at.offset));
-          out.push(`      <direction placement="above"><direction-type><words>${e.ramp ? "rit." : ""}</words></direction-type>${offset ? `<offset>${offset}</offset>` : ""}</direction>`);
+          if (e.ramp) {
+            // the tempo in effect when the ramp starts is the bar's tempo (§5.4)
+            const faster = Frac.parse(String(e.tempo.bpm)).gt(Frac.parse(String(b.tempo.bpm)));
+            out.push(`      <direction placement="above"><direction-type><words>${faster ? "accel." : "rit."}</words></direction-type>${offset ? `<offset>${offset}</offset>` : ""}</direction>`);
+          }
           out.push(tempoDirection(e.tempo, offset, e.ramp ? `→ ${e.tempo.bpm}` : undefined));
         }
       }
@@ -297,7 +303,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
                 }
               }
             }
-            if (staff === 1) for (const d of dyns.filter((x) => x.at === e.at)) out.push(dynamicXml(d.mark!));
+            if (staff === 1) for (const d of dyns.filter((x) => x.at === e.at)) out.push(...dynamicXml(d.mark!, wedge));
             if (e.dur === "grace") {
               out.push(...noteXml(L, e, null, xmlVoice, staff, ticks, report, b, true, legatoNext));
               continue;
@@ -308,13 +314,17 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
             t = at.add(Frac.parse(e.dur!));
           }
           void t;
-          if (staff === 1) for (const d of dyns.filter((x) => Frac.parse(x.at).eq(len))) out.push(dynamicXml(d.mark!));
+          if (staff === 1) for (const d of dyns.filter((x) => Frac.parse(x.at).eq(len))) out.push(...dynamicXml(d.mark!, wedge));
         }
       }
       // chord symbols at positions where the top part has no event start
       for (const [at, sym] of harmonyAt) {
         void at;
         void sym;
+      }
+      if (bi === resolved.bars.length - 1 && wedge.open) {
+        out.push(`      <direction placement="below"><direction-type><wedge type="stop"/></direction-type></direction>`);
+        wedge.open = false;
       }
       if (bi === resolved.bars.length - 1) out.push(`      <barline location="right"><bar-style>light-heavy</bar-style></barline>`);
       out.push(`    </measure>`);
@@ -343,9 +353,17 @@ function tempoDirection(tempo: any, offset: number, words?: string): string {
   return `      <direction placement="above"><direction-type><metronome><beat-unit>${beat}</beat-unit>${dotted ? "<beat-unit-dot/>" : ""}<per-minute>${bpm}</per-minute></metronome></direction-type>${offset ? `<offset>${offset}</offset>` : ""}<sound tempo="${Math.round(q * 100) / 100}"/></direction>${words ? "" : ""}`;
 }
 
-function dynamicXml(mark: string): string {
-  if (mark === "cresc" || mark === "dim") return `      <direction placement="below"><direction-type><wedge type="${mark === "cresc" ? "crescendo" : "diminuendo"}"/></direction-type></direction>`;
-  return `      <direction placement="below"><direction-type><dynamics><${mark}/></dynamics></direction-type></direction>`;
+function dynamicXml(mark: string, wedge: { open: boolean }): string[] {
+  const out: string[] = [];
+  if (wedge.open) {
+    out.push(`      <direction placement="below"><direction-type><wedge type="stop"/></direction-type></direction>`);
+    wedge.open = false;
+  }
+  if (mark === "cresc" || mark === "dim") {
+    out.push(`      <direction placement="below"><direction-type><wedge type="${mark === "cresc" ? "crescendo" : "diminuendo"}"/></direction-type></direction>`);
+    wedge.open = true;
+  } else out.push(`      <direction placement="below"><direction-type><dynamics><${mark}/></dynamics></direction-type></direction>`);
+  return out;
 }
 
 function noteXml(
