@@ -1,0 +1,65 @@
+{
+  "songstencil": "0.1",
+  "partial": false,
+  "bars": [
+    {
+      "songBar": 1,
+      "instance": "intro.1",
+      "sectionBar": 1,
+      "pass": 1,
+      "meter": {
+        "sig": "4/4"
+      },
+      "key": {
+        "tonic": "E",
+        "mode": "minor"
+      },
+      "tempo": {
+        "bpm": 92,
+        "unit": "1/4"
+      },
+      "chords": [
+        {
+          "at": "0",
+          "dur": "1",
+          "symbol": "N.C."
+        }
+      ],
+      "parts": {
+        "gtr": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "chord",
+              "at": "0",
+              "dur": "1",
+              "pitches": [
+                "E3",
+                "B3",
+                "C#4"
+              ],
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 6,
+                  "auto": true
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

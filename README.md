@@ -2,7 +2,7 @@
 
 Song Stencil is a JSON format for writing a song once and getting every deliverable from it. One `.songstencil.json` file holds the form, harmony, notes, lyrics and performance instructions, with timing as exact fractions so a machine can prove that every bar adds up and every part covers the whole song. Tools resolve that file into what each person needs: MIDI a producer can drop into a DAW, a score and tab for players, a chord chart and lyric sheet for singers. Sections are linked rather than copied, so a fix to the chorus reaches every chorus, and every edit by a person, an app or an AI is a named operation on an addressable bar, note or tag.
 
-> **Status: specification draft, no implementation yet.** The [v0.1 specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are published here for review. The parser, CLI and exporters are not written, so nothing in the [support table](SUPPORT.md) is marked supported. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
+> **Status: specification draft, no implementation yet.** The [v0.1 specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are published here for review, with the [handoff documents](docs/README.md) that say how the first implementation will behave. The parser, CLI and exporters are not written, so nothing in the [support table](SUPPORT.md) is marked supported. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
 
 ## Four bars
 
@@ -68,7 +68,7 @@ How to read it:
 
 ## Install and use
 
-> **Planned — not available yet.** The `songstencil` package has not been published. The commands below are the intended interface and will be confirmed when the CLI lands.
+> **Planned — not available yet.** The `songstencil` package has not been published. The commands below are the intended interface and will be confirmed when the CLI lands. Exit codes, file names and partial exports are in [docs/cli.md](docs/cli.md).
 
 Install:
 
@@ -104,6 +104,10 @@ What works today: you can check a file's structure against the [JSON Schema](spe
 | [spec/songstencil-0.1.schema.json](spec/songstencil-0.1.schema.json) | JSON Schema for the song file |
 | [spec/cheat-sheet.md](spec/cheat-sheet.md) | Compact syntax, paths and operations on a few pages |
 | [spec/migration.md](spec/migration.md) | Migration notes for prototype files |
+| [spec/voicings-0.1.json](spec/voicings-0.1.json) | Default guitar voicing table (draft) |
+| [docs/](docs/README.md) | Studio handoff documents: core, CLI, MusicXML import, guitar renderer, MIDI export, studio acceptance |
+| [fixtures/](fixtures/README.md) | Conformance fixtures: inputs and expected results |
+| [docs/spec-status.md](docs/spec-status.md) | Audit: what exists, what is still to build, what differs from the specification |
 | [SUPPORT.md](SUPPORT.md) | Feature-support table: parsing, validation, playback, import, export |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, fixtures, proposing a language change, compatibility policy |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |

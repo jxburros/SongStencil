@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "E-BAR-SUM",
+      "path": "bridge/keys/bar 1"
+    }
+  ]
+}

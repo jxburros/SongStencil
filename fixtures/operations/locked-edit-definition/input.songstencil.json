@@ -1,0 +1,97 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Hold the Line (spec example)",
+    "composers": ["Jeffrey X Guntly"],
+    "seed": 7
+  },
+  "global": {
+    "key": { "tonic": "E", "mode": "minor" },
+    "meter": { "sig": "4/4" },
+    "tempo": { "bpm": 92, "unit": "1/4" }
+  },
+  "definitions": {
+    "patterns": {
+      "strum8": { "kind": "strum", "grid": "1/8", "steps": "D - D U - U D U", "spread": "1/128", "accent": [1] }
+    },
+    "voicings": {
+      "Em-open": { "chord": "Em", "positions": ["s6f0", "s5f2", "s4f2", "s3f0", "s2f0", "s1f0"] },
+      "C-open":  { "chord": "C",  "positions": ["s5f3", "s4f2", "s3f0", "s2f1", "s1f0"] },
+      "G-open":  { "chord": "G",  "positions": ["s6f3", "s5f2", "s4f0", "s3f0", "s2f0", "s1f3"] },
+      "D-open":  { "chord": "D",  "positions": ["s4f0", "s3f2", "s2f3", "s1f2"] }
+    }
+  },
+  "parts": [
+    { "id": "vox",  "name": "Vocals",      "instrument": "voice.lead",      "role": "vocal-lead" },
+    { "id": "lead", "name": "Lead Guitar", "instrument": "guitar.electric", "role": "lead" },
+    { "id": "gtr",  "name": "Acoustic",    "instrument": "guitar.acoustic", "role": "rhythm",
+      "render": { "pattern": "strum8" } }
+  ],
+  "sections": [
+    {
+      "id": "intro", "name": "Intro", "bars": 1,
+      "chords": ["Em:1"],
+      "parts": {
+        "vox": "tacet",
+        "lead": "tacet",
+        "gtr": { "bars": ["{Em}:1"] }
+      }
+    },
+    {
+      "id": "verse", "name": "Verse", "bars": 2,
+      "chords": ["Em:1/2 C:1/2", "G:1/2 D:1/2"],
+      "parts": {
+        "vox": { "bars": ["R:1/4 E4:1/4 G4:1/4 A4:1/4", "B4:1/2 A4:1/4 G4:1/4"] },
+        "lead": "tacet",
+        "gtr": { "defaults": { "dynamics": "mp" }, "bars": ["{Em}:1/2 {C}:1/2", "{G}:1/2 {D}:1/2"] }
+      },
+      "lyrics": { "vox": { "bars": ["Hold the line /", "while it bends //"] } }
+    },
+    {
+      "id": "chorus", "name": "Chorus", "bars": 2,
+      "chords": ["C:1", "D:1/2 Em:1/2"],
+      "parts": {
+        "vox": { "bars": ["G4:1/2 A4:1/2", "B4:3/4 R:1/4"] },
+        "lead": { "bars": [
+          "R",
+          "E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12"
+        ] },
+        "gtr": { "defaults": { "dynamics": "f" }, "bars": ["{C}:1", "{D}:1/2 {Em}:1/2"] }
+      },
+      "lyrics": { "vox": { "bars": ["Let go /", "now //"] } }
+    },
+    {
+      "id": "outro", "name": "Outro", "bars": 1,
+      "events": [
+        { "at": { "bar": 1, "offset": "1/2" }, "tempo": { "bpm": 80, "unit": "1/4" },
+          "ramp": { "until": { "bar": 1, "offset": "1" }, "curve": "linear" } }
+      ],
+      "chords": ["Em:1"],
+      "parts": {
+        "vox": "tacet",
+        "lead": { "bars": ["B4:1(vib,letring)@s2f12"] },
+        "gtr": { "defaults": { "dynamics": "p" }, "bars": ["{Em}:1"] }
+      }
+    }
+  ],
+  "arrangement": [
+    { "id": "intro.1",  "section": "intro" },
+    { "id": "verse.1",  "section": "verse" },
+    { "id": "chorus.1", "section": "chorus" },
+    { "id": "verse.2",  "section": "verse", "overrides": [
+      { "op": "lyrics", "target": "vox", "bars": ["Count the hours /", "till it ends //"] }
+    ] },
+    { "id": "chorus.2", "section": "chorus", "overrides": [
+      { "op": "set", "target": "gtr", "dynamics": "ff" },
+      { "op": "replace", "target": "vox/bar 2/@0", "with": "B4:1/2 D5:1/4" },
+      { "op": "lyrics", "target": "vox", "bars": ["Let go /", "right now //"] }
+    ] },
+    { "id": "outro.1",  "section": "outro" }
+  ],
+  "annotations": [
+    { "target": "chorus.2/lead/bar 2", "kind": "performance", "text": "Lay back behind the beat" }
+  ],
+  "locks": [
+    { "target": "chorus/lead", "reason": "Final solo" }
+  ]
+}

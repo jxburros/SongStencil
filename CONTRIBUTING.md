@@ -7,7 +7,7 @@ Section references (for example §21) point to [`spec/songstencil-0.1.md`](spec/
 ## 1. Project status
 
 - The specification is **v0.1, draft** (written 2026-11-22, revised 2026-12-06).
-- **Implementation has not started.** The repository currently contains documents only: no code, CLI, fixtures, CI or release.
+- **Implementation has not started.** The repository contains documents and hand-written fixtures only: no code, CLI, test runner, CI or release.
 - Sections below that describe commands, packages or directories marked **planned** do not exist yet. They record the conventions the first implementation will follow so these docs become true when the core lands.
 
 Useful contributions right now:
@@ -26,12 +26,14 @@ Useful contributions right now:
 | `spec/songstencil-0.1.schema.json` | JSON Schema for v0.1 |
 | `spec/cheat-sheet.md` | Compact syntax and edit-path cheat sheet |
 | `spec/migration.md` | Migration notes (prototype files, and later versions) |
+| `spec/voicings-0.1.json` | Default guitar voicing table (draft, §17.5) |
+| `docs/` | Studio handoff documents: the contracts for the core, CLI, importer, renderer and exporter, and the studio acceptance record |
+| `fixtures/` | Conformance fixtures. Inputs and expected diagnostics exist; nothing runs them yet |
 | `SUPPORT.md` | Feature-support table |
 | `LICENSING.md` | Rights for code, specification and example music |
 | `Song-Stencil-Repo-Checklist.md` | Roadmap checklist |
 | `packages/core/` | **Planned.** Shared TypeScript core |
 | `packages/cli/` | **Planned.** Command-line interface |
-| `fixtures/` | **Planned.** Conformance fixtures |
 | `examples/` | **Planned.** Example songs and generated deliverables |
 
 ## 3. Local setup
@@ -71,15 +73,20 @@ Until these exist, do not describe them as working in issues, PRs or other docs.
 
 Conformance fixtures are the contract between the spec and every implementation (§21.4, §24.2 step 0).
 
-### Planned layout (not available yet)
+### Layout
 
-Each fixture is a small directory:
+The format, the comparison rules and the list of fixtures are in [`fixtures/README.md`](fixtures/README.md). Each fixture is a small directory:
 
 ```
 fixtures/<area>/<name>/
   input.songstencil.json
+  input.batch.json              # operation fixtures only (§15.3)
+  input.export.json             # export fixtures only
+  input.selection.json          # partial selections (§18.5)
   expected.canonical.json       # canonical form (§19)
   expected.diagnostics.json     # validation errors and warnings (§18)
+  expected.batch-result.json    # operation fixtures only
+  expected.export.json          # export fixtures only
   expected.resolved.json        # resolved song
   expected.midi-events.json     # decoded MIDI event list (§22.1)
 ```
@@ -102,7 +109,7 @@ npm run fixtures -- --update <fixture>    # regenerate an expected output
 - **Released-version fixtures are frozen.** A change that makes an old fixture fail is a breaking change by definition (§21.4).
 - **`SUPPORT.md` cells may say "supported" only with a link to a passing fixture.** Proposed or unimplemented features stay marked as such.
 
-Until the test runner exists, fixture proposals can be submitted as an issue or PR containing the input file and the expected output you believe is correct.
+Until the test runner exists, expected outputs are derived by hand from the spec. Submit a fixture as a PR containing the input file, the expected output you believe is correct and the reasoning. Check the input against the JSON Schema first (see Local setup).
 
 ## 5. Proposing a language change
 

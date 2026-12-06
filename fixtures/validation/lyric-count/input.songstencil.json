@@ -1,0 +1,60 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Bad lyric count"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "vox",
+      "name": "Vocals",
+      "instrument": "voice.lead",
+      "role": "vocal-lead"
+    }
+  ],
+  "sections": [
+    {
+      "id": "verse",
+      "name": "Verse",
+      "bars": 2,
+      "chords": [
+        "Em:1/2 C:1/2",
+        "G:1/2 D:1/2"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "R:1/4 E4:1/4 G4:1/4 A4:1/4",
+            "B4:1/2 A4:1/4 G4:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "vox": {
+          "bars": [
+            "Hold the /",
+            "while it bends //"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "verse.1",
+      "section": "verse"
+    }
+  ]
+}

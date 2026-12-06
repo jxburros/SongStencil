@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "diagnostics": [],
+  "report": {
+    "scope": {
+      "partial": true,
+      "parts": [
+        "vox"
+      ],
+      "selection": {
+        "parts": [
+          "vox"
+        ],
+        "from": {
+          "instance": "chorus.1",
+          "bar": 1
+        },
+        "to": {
+          "instance": "chorus.1",
+          "bar": 2
+        }
+      }
+    }
+  }
+}

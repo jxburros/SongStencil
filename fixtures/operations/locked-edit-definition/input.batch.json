@@ -1,0 +1,11 @@
+{
+  "batch": [
+    {
+      "op": "replace",
+      "target": "chorus/lead/bar 2",
+      "with": "R"
+    }
+  ],
+  "author": "human",
+  "reason": "Try to clear the locked solo bar"
+}
