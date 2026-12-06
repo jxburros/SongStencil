@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "A chord symbol the guitar table voices"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Guitar",
+      "instrument": "guitar.acoustic"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "Em7:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "{Em7}:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

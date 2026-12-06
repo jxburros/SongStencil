@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-HAIRPIN-OPEN",
+      "path": "intro/keys/bar 1/@0"
+    }
+  ]
+}

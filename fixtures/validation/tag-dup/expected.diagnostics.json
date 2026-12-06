@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-TAG-DUP",
+      "path": "intro/keys/bar 1/@1/2"
+    }
+  ]
+}

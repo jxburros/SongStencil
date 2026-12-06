@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "A repeat bar with nothing to repeat"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "Em:1"
+      ],
+      "parts": {
+        "keys": {
+          "bars": [
+            "%"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 A fixture is a small input paired with the output the specification requires for it. Fixtures are the contract between the specification and every implementation (§21.4, §24.2 step 0): a feature is supported when its fixture passes, and not before.
 
-> **Status: written by hand; all 35 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: written by hand; all 58 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Layout
 
@@ -76,8 +76,31 @@ A song with no problems has `{ "diagnostics": [] }`.
 | [`validation/extension-field`](validation/extension-field/) | `x-luthier` in `meta` and `x-songdeck` on a part (§20.1) | `W-EXT-UNKNOWN` at `song` and at `*/keys` |
 | [`validation/duplicate-section-event`](validation/duplicate-section-event/) | Two tempo events at one position (§8.2) | `E-SCHEMA` at `intro`; §18.3 names no code for this rule |
 | [`validation/section-events-distinct`](validation/section-events-distinct/) | A tempo and a key event at one position | No diagnostics |
+| [`validation/part-missing`](validation/part-missing/) | A declared `bass` part the section leaves out (§8.1) | `E-PART-MISSING` at `intro/bass` |
+| [`validation/part-unknown`](validation/part-unknown/) | A section entry for an undeclared `gtr` part | `E-PART-UNKNOWN` at `intro/gtr` |
+| [`validation/bar-count`](validation/bar-count/) | Two bars of `keys` in a one-bar section | `E-BAR-COUNT` at `intro/keys` |
+| [`validation/pickup-missing`](validation/pickup-missing/) | A section with a pickup that `keys` does not fill (§5.5) | `E-PICKUP-MISSING` at `intro/keys` |
+| [`validation/hairpin-open`](validation/hairpin-open/) | `!cresc` with no dynamic mark after it (§9.9) | `E-HAIRPIN-OPEN` at `intro/keys/bar 1/@0` |
+| [`validation/global-missing`](validation/global-missing/) | `global` with no tempo | `E-GLOBAL` at `song` |
+| [`validation/arrangement-empty`](validation/arrangement-empty/) | An empty arrangement | `E-ARRANGEMENT-EMPTY` at `song` |
+| [`validation/instance-id`](validation/instance-id/) | The first instance named `intro.2` (§8.3) | `E-INSTANCE-ID` at `intro.2` |
+| [`validation/syntax`](validation/syntax/) | `G4` with no duration (§9.1) | `E-SYNTAX` at `intro/keys/bar 1` |
+| [`validation/fraction`](validation/fraction/) | The duration `0.25` (§5.1) | `E-FRACTION` at `intro/keys/bar 1` |
+| [`validation/pitch-range`](validation/pitch-range/) | `A9`, above MIDI 127 (§6.1) | `E-PITCH-RANGE` at `intro/keys/bar 1/@3/4` |
+| [`validation/vocab`](validation/vocab/) | The modifier `wobble` (§9.5) | `E-VOCAB` at `intro/keys/bar 1/@3/4` |
+| [`validation/range`](validation/range/) | `D8` on a piano part, above its range (§7.1) | `W-RANGE` at `intro/keys/bar 1/@3/4` |
+| [`validation/tag-dup`](validation/tag-dup/) | `#hook` on two notes (§13.2) | `E-TAG-DUP` at `intro/keys/bar 1/@1/2` |
+| [`validation/repeat-start`](validation/repeat-start/) | `%` as the first bar (§9.8) | `E-REPEAT-START` at `intro/keys/bar 1` |
+| [`validation/meter-offset`](validation/meter-offset/) | A meter event at offset 1/2 of a bar (§8.2) | `E-METER-OFFSET` at `intro` only; the bar lengths are unchanged |
+| [`validation/version-newer-major`](validation/version-newer-major/) | `"songstencil": "1.0"` (§21.1) | `E-VERSION` at `song` |
+| [`validation/position-wrong-pitch`](validation/position-wrong-pitch/) | `A4@s1f4`, which sounds G#4 (§17.1) | `E-POSITION` at `intro/gtr/bar 1/@3/4` |
+| [`validation/position-right-pitch`](validation/position-right-pitch/) | `A4@s1f5` | No diagnostics |
+| [`validation/legato-string`](validation/legato-string/) | A hammer-on from string 1 to string 2 (§11.2) | `E-LEGATO-STRING` at `intro/gtr/bar 1/@1/2` |
+| [`validation/legato-same-string`](validation/legato-same-string/) | A hammer-on on string 1 | No diagnostics |
+| [`fingering/unvoiced-chord-symbol`](fingering/unvoiced-chord-symbol/) | `{Em11}` on guitar; neither the file nor the default table has a voicing for it (§16.5, §17.3) | The song validates; export fails with `E-UNPLAYABLE` at `intro.1/gtr/bar 1/@0` |
+| [`fingering/voiced-chord-symbol`](fingering/voiced-chord-symbol/) | `{Em7}`, which the default table voices | Export succeeds |
 
-Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. Each new stage 6 fixture is listed next to its twin, which changes one note, chord, position or field. An implementation that rejects everything cannot pass.
+Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. Each new stage 6 fixture is listed next to its twin, which changes one note, chord, position or field. The diagnostic fixtures that follow change `three-notes` in one place, so `three-notes` is their twin; `position-wrong-pitch`, `legato-string` and `unvoiced-chord-symbol` have their own. An implementation that rejects everything cannot pass.
 
 ## 4. Coverage required for the studio handoff
 
@@ -100,9 +123,10 @@ Still missing:
 | `musicxml-import/musescore-guitar-lick` ([docs/musicxml-import.md](../docs/musicxml-import.md) section 4) | A MusicXML file exported from MuseScore by a person. It cannot be produced in this repository |
 | `midi/hold-the-line` and its split variant: tracks, tempo ramp, markers (§23.3) | A renderer. Ten bars of strums by hand would be an untested renderer written as JSON |
 | `expected.canonical.json` and `expected.resolved.json` for `core/*` | The formatter and resolver. Their first output is reviewed line by line and then frozen |
-| A voicing chosen from the default table; a capo | The resolver |
+| A capo; the full chosen voicing in `expected.resolved.json` | `expected.resolved.json` support in the runner |
 | Humanize with a seed (§16.7); vibrato and slide curves (§16.8) | The renderer |
-| Every remaining v0.1 rule: each error and warning code in §18 with no fixture above (see [docs/spec-status.md](../docs/spec-status.md) section 3.3), pickups, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
+| `W-STALE-EXPORT`, and `E-UNPLAYABLE` when no fingering satisfies §17.3 | Package (`.songstencil.zip`) support; a fixed-position song the DP cannot finger without first failing `W-STRETCH` |
+| Every remaining v0.1 rule: pickups that play, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
 
 ## 5. Rules
 

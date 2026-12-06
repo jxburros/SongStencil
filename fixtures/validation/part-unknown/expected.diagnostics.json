@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-PART-UNKNOWN",
+      "path": "intro/gtr"
+    }
+  ]
+}

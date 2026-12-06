@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-RANGE",
+      "path": "intro/keys/bar 1/@3/4"
+    }
+  ]
+}

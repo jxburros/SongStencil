@@ -11,7 +11,7 @@ These documents cover the "First working studio handoff" section of the [reposit
 | MusicXML import | [musicxml-import.md](musicxml-import.md) | Import rules and the specification of the MuseScore fixture. The MuseScore export itself is not checked in |
 | Reference guitar renderer | [guitar-renderer.md](guitar-renderer.md), [../spec/voicings-0.1.json](../spec/voicings-0.1.json) | Draft default voicing table (279 shapes), tie-break rules with worked examples, strum, pick and bend fixtures with expected MIDI events |
 | MIDI export | [midi-export.md](midi-export.md) | Track layout, channel plan, split files, report contents |
-| Conformance tests | [../fixtures/README.md](../fixtures/README.md) | Fixture format and 35 fixtures with hand-derived expected results. All pass against 0.1.0 and CI runs them |
+| Conformance tests | [../fixtures/README.md](../fixtures/README.md) | Fixture format and 58 fixtures with hand-derived expected results. All pass against 0.1.0 and CI runs them |
 | Studio acceptance | [studio-acceptance.md](studio-acceptance.md) | Procedure and record template. No session has been run |
 
 Section references (§n) point to the specification. Where a document and the specification disagree, the specification wins.

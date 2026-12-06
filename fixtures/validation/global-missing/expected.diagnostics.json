@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-GLOBAL",
+      "path": "song"
+    }
+  ]
+}

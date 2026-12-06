@@ -84,7 +84,8 @@ export function sectionBarLengths(section: any, startMeter: any): { lengths: Fra
   let meter = startMeter;
   const lengths: Frac[] = [];
   const meters: any[] = [];
-  const events = (section.events ?? []).filter((e: any) => e?.meter);
+  // A meter change off the barline is E-METER-OFFSET (§8.2); it does not change bar lengths.
+  const events = (section.events ?? []).filter((e: any) => e?.meter && (e.at?.offset ?? "0") === "0");
   const pickupEvent = events.find((e: any) => e.at?.bar === 0);
   if (pickupEvent) meter = pickupEvent.meter;
   lengths.push(section.pickup ? Frac.parse(section.pickup) : Frac.ZERO);
