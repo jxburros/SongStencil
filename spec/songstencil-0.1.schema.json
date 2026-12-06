@@ -116,30 +116,45 @@
       "enum": ["pp", "p", "mp", "mf", "f", "ff", "fff"]
     },
     "partId": {
-      "description": "§7.1 part id: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. `chords` and `lyrics` are reserved part names in paths (§13.1) and are therefore not valid part ids.",
+      "description": "§7.1 part id: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. MUST NOT start with `x-` (§20.1: in objects keyed by part id, an `x-<vendor>` key is extension data) and MUST NOT be `chords` or `lyrics`, which are reserved path names (§13.1).",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,31}$",
+      "pattern": "^(?!x-)[a-z][a-z0-9-]{0,31}$",
       "not": {
         "enum": ["chords", "lyrics"]
       }
     },
     "sectionId": {
-      "description": "§8.1 section id: same rules as part ids (§7.1) and MUST NOT contain `.` (which the slug alphabet already excludes).",
+      "description": "§8.1 section id: same rules as part ids (§7.1: slug, at most 32 characters, not starting with `x-`, not `chords` or `lyrics`), MUST NOT contain `.` (which the slug alphabet already excludes) and MUST NOT be `song`, a reserved path scope (§13.1).",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+      "pattern": "^(?!x-)[a-z][a-z0-9-]{0,31}$",
+      "not": {
+        "enum": ["chords", "lyrics", "song"]
+      }
     },
     "instanceId": {
-      "description": "§8.3 instance id `<section id>.<n>`, n ≥ 1. That the prefix equals the instance's `section` and that n counts appearances in order (E-INSTANCE-ID) are checked in later stages.",
+      "description": "§8.3 instance id `<section id>.<n>`, n ≥ 1; the prefix follows the §8.1 section id rules (no `x-` start; not `song`, `chords` or `lyrics`). That the prefix equals the instance's `section` and that n counts appearances in order (E-INSTANCE-ID) are checked in later stages.",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9-]{0,31}\\.[1-9][0-9]*$"
+      "pattern": "^(?!x-)(?!(song|chords|lyrics)\\.)[a-z][a-z0-9-]{0,31}\\.[1-9][0-9]*$"
     },
     "tagSlug": {
-      "description": "§13.2 tag: lowercase letters, digits, `-`, `_`, starting with a letter, at most 48 characters; written without `#` in JSON. Uniqueness (E-TAG-DUP) is a later stage.",
+      "description": "§13.2 tag: lowercase letters, digits, `-`, `_`, starting with a letter, at most 48 characters, not starting with `x-` (§20.1). The `#` is how a tag is written in music strings and paths; it is not part of the slug, so JSON fields hold the slug without `#`. Uniqueness (E-TAG-DUP) is a later stage.",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+      "pattern": "^(?!x-)[a-z][a-z0-9_-]{0,47}$"
+    },
+    "patternId": {
+      "description": "§16.4 / §20.2 pattern id used as a reference (a `definitions.patterns` key or a spec default such as `strum4`, `block`). The spec gives no alphabet for pattern ids; it only says they MUST NOT start with `x-` (§20.1). Resolution is stage 4.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!x-)"
+    },
+    "voicingId": {
+      "description": "§16.5 / §20.2 voicing id used as a reference (a `definitions.voicings` key). The spec gives no alphabet for voicing ids; it only says they MUST NOT start with `x-` (§20.1). Resolution is stage 4.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!x-)"
     },
     "positionString": {
-      "description": "Compact string/fret position `s<string>f<fret>` as used in voicing `positions` (§16.5, §10.3). Whether it produces the right pitch (E-POSITION) is a later stage.",
+      "description": "Compact string/fret position `s<string>f<fret>` as used in voicing `positions` (§16.5, §10.3) and the `fingering` operation (§15.2). Whether it produces the right pitch (E-POSITION) is a later stage.",
       "type": "string",
       "pattern": "^s[1-9][0-9]*f[0-9]+$"
     },
@@ -164,7 +179,7 @@
       ]
     },
     "author": {
-      "description": "§4.3 provenance author: `human`, or `ai:<provider>` optionally followed by `:<model>`. Also accepts `import:<format>` because §22.2 requires MIDI import to write `author: \"import:midi\"`, which §4.3's list does not mention. Provider, model and format slugs are not further constrained by the spec.",
+      "description": "§4.3 provenance author: `human`, `ai:<provider>` optionally followed by `:<model>`, or `import:<format>` for values an importer guessed (`import:midi`, §22.2). Provider, model and format names are not further constrained by the spec.",
       "type": "string",
       "pattern": "^(human|ai:[^\\s:]+(:\\S+)?|import:[^\\s:]+)$"
     },
@@ -356,7 +371,7 @@
       "unevaluatedProperties": false
     },
     "positions": {
-      "description": "§10.2 `positions`: array aligned with the chord's `pitches`. Interpretation: an entry MAY be `null` for a chord member with no authored position, because compact form allows positions on only some notes in a set (§10.3).",
+      "description": "§10.2 chord `positions`: array aligned with the chord's `pitches`, with `null` for a note that has no position. That the length equals `pitches` is a later stage.",
       "type": "array",
       "items": {
         "anyOf": [
@@ -370,7 +385,7 @@
       }
     },
     "modValue": {
-      "description": "§10.2 modifier value: flag → `true`; valued → number (integer, §3.1), string (fraction, slug, …) or array (point lists such as `bend`: `[0, 2, 0]`).",
+      "description": "§10.2 modifier value: flag → `true`; valued → number (integer, §3.1; e.g. a single-value `bend` pre-bend, §11.2), string (fraction, slug, …) or array (point lists such as `bend`: `[0, 2, 0]`). Per-modifier shapes (a bend list has 2–8 values) are validation stage 3.",
       "anyOf": [
         {
           "type": "boolean",
@@ -445,7 +460,7 @@
       "unevaluatedProperties": false
     },
     "eventChord": {
-      "description": "§10.2 chord event (simultaneous notes).",
+      "description": "§10.2 chord event (simultaneous notes). Chords use `positions` (aligned with `pitches`), not `position`.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -516,7 +531,7 @@
       "unevaluatedProperties": false
     },
     "eventSymbol": {
-      "description": "§10.2 chord-symbol event, rendered through the part's voicing and pattern (§9.2). `positions` is allowed because §10.2 permits it on \"fingered symbols\"; the spec does not say what it aligns with for a symbol (no `pitches` field), so its length is unconstrained.",
+      "description": "§10.2 chord-symbol event, rendered through the part's voicing and pattern (§9.2). It carries neither `position` nor `positions` in the source: its fingering is a voicing (§16.5), recorded in the resolved form (§17.5).",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -544,9 +559,6 @@
         "symbol": {
           "description": "§6.3 chord symbol; grammar is validation stage 3.",
           "type": "string"
-        },
-        "positions": {
-          "$ref": "#/$defs/positions"
         }
       },
       "required": ["type", "at", "dur", "symbol"],
@@ -846,7 +858,7 @@
           "$ref": "#/$defs/signedFraction"
         },
         "humanize": {
-          "description": "§16.6 humanize: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`, seeded per §16.7. Off by default. Interpretation: the amount names `light`, `medium`, `heavy` are also accepted, because the `humanize` operation (§15.2) \"sets the render rule\" with only an `amount`.",
+          "description": "§16.6 humanize: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`, seeded per §16.7. Off by default. In place of the object it MAY be a preset name: `light` = { timing 1/512, velocity 4 }, `medium` = { 1/256, 8 }, `heavy` = { 1/128, 12 }; the `humanize` operation (§15.2) writes the preset name.",
           "anyOf": [
             {
               "description": "Explicit humanize amounts.",
@@ -870,32 +882,21 @@
           ]
         },
         "pattern": {
-          "description": "§16.4 pattern id: a `definitions.patterns` key or a spec default (`strum4`, `block`). Resolution is stage 4.",
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/patternId"
         },
         "voicing": {
-          "description": "§16.5 voicing id from `definitions.voicings`. Resolution is stage 4.",
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/voicingId"
         },
         "keyswitch": {
-          "description": "§16.8 optional keyswitches keyed by technique name (`pm`, `dead`, `harm`, or a custom `x-<vendor>.<name>`), e.g. `render.keyswitch.pm`. Interpretation (shape not specified): the value is a MIDI note number 0–127 or a §6.1 pitch.",
+          "description": "§16.8 keyswitches: an object mapping a technique name (`pm`, `dead`, `harm`; the vocabulary is checked in stage 3) to a MIDI note number, integer 0–127. Absent by default. A key of the form `x-<vendor>` is extension data (§20.1).",
           "type": "object",
           "patternProperties": {
             "^x-[a-z0-9-]+$": true
           },
           "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 127
-              },
-              {
-                "$ref": "#/$defs/pitch"
-              }
-            ]
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
           }
         },
         "midi": {
@@ -904,13 +905,13 @@
           "$ref": "#/$defs/xKeys",
           "properties": {
             "program": {
-              "description": "General MIDI program, 0-based as in §22.1 (piano 0, guitar.electric 27). Overrides the instrument default.",
+              "description": "General MIDI program, integer 0–127, counted from 0 as in the MIDI program-change message (§22.1: piano 0, guitar.electric 27). Overrides the instrument default.",
               "type": "integer",
               "minimum": 0,
               "maximum": 127
             },
             "channel": {
-              "description": "First MIDI channel, 1-based (channel 10 is drums, §16.9, §23.3). Default: the next free channel(s), skipping 10.",
+              "description": "First MIDI channel; channels are numbered 1–16 (§16.9; channel 10 is drums, §22.1). Default: the next free channel(s), skipping 10.",
               "type": "integer",
               "minimum": 1,
               "maximum": 16
@@ -1039,7 +1040,7 @@
           "type": "string"
         },
         "render": {
-          "description": "Custom render rule. Interpretation: its contents are not specified (the §20.2 example uses `velocityCurve`, which is not a §16 key), so any object is accepted here.",
+          "description": "Custom render rule, defined by its vendor; it MAY hold any JSON (§20.2). Tools that do not recognise it apply `fallback`.",
           "type": "object"
         },
         "fallback": {
@@ -1092,7 +1093,7 @@
       "maxItems": 2
     },
     "instrumentDef": {
-      "description": "§20.2 custom instrument. MUST declare a standard `base` instrument (§7.2). `lyrics: true` lets parts using it carry lyrics (§12.1). The spec mentions custom drum-kit remaps (§7.4) without defining their shape, so no field is defined for them; vendors can use `x-` keys.",
+      "description": "§20.2 custom instrument. MUST declare a standard `base` instrument (§7.2), which supplies every default it does not override; written transposition always comes from `base` in v0.1. It MAY override `strings`, `range`, `program`, `lyrics` and, for drum kits, `drums` (§7.4).",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1107,8 +1108,37 @@
         "range": {
           "$ref": "#/$defs/range"
         },
+        "program": {
+          "description": "General MIDI program, integer 0–127, numbered as in §22.1.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 127
+        },
         "lyrics": {
+          "description": "`true` lets a non-voice instrument carry lyrics (§12.1).",
           "type": "boolean"
+        },
+        "drums": {
+          "description": "Drum-kit remap (§7.4): drum names from §9.7 → MIDI note numbers (integers 0–127). A key of the form `x-<vendor>` is extension data (§20.1).",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "pattern": "^x-[a-z0-9-]+$"
+              },
+              {
+                "enum": ["kick", "kick.2", "snare", "snare.rim", "snare.ghost", "stick", "clap", "hh.closed", "hh.pedal", "hh.open", "tom.high", "tom.mid", "tom.low", "tom.floor", "crash", "crash.2", "ride", "ride.bell", "china", "splash", "tamb", "cowbell", "shaker"]
+              }
+            ]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 127
+          }
         }
       },
       "required": ["base"],
@@ -1120,7 +1150,7 @@
       "$ref": "#/$defs/xKeys",
       "properties": {
         "tags": {
-          "description": "§13.2 range tags: tag slug → path. Interpretation: names beginning `x-` are excluded because they are indistinguishable from `x-<vendor>` extension keys.",
+          "description": "§13.2 range tags: tag slug (no `#`, not starting with `x-`) → path. A key of the exact form `x-<vendor>` is extension data (§20.1).",
           "type": "object",
           "patternProperties": {
             "^x-[a-z0-9-]+$": true,
@@ -1131,24 +1161,26 @@
           "additionalProperties": false
         },
         "patterns": {
-          "description": "§16.4 named patterns; ids need no prefix (§20.2).",
+          "description": "§16.4 named patterns; ids need no prefix (§20.2) and MUST NOT start with `x-` (§20.1). A key of the exact form `x-<vendor>` is extension data, not a pattern; any other key starting `x-` (e.g. `x-acme.strum`) is rejected.",
           "type": "object",
           "patternProperties": {
-            "^x-[a-z0-9-]+$": true
+            "^x-[a-z0-9-]+$": true,
+            "^(?!x-)": {
+              "$ref": "#/$defs/patternDef"
+            }
           },
-          "additionalProperties": {
-            "$ref": "#/$defs/patternDef"
-          }
+          "additionalProperties": false
         },
         "voicings": {
-          "description": "§16.5 named voicings; ids need no prefix (§20.2).",
+          "description": "§16.5 named voicings; ids need no prefix (§20.2) and MUST NOT start with `x-` (§20.1). A key of the exact form `x-<vendor>` is extension data, not a voicing; any other key starting `x-` is rejected.",
           "type": "object",
           "patternProperties": {
-            "^x-[a-z0-9-]+$": true
+            "^x-[a-z0-9-]+$": true,
+            "^(?!x-)": {
+              "$ref": "#/$defs/voicingDef"
+            }
           },
-          "additionalProperties": {
-            "$ref": "#/$defs/voicingDef"
-          }
+          "additionalProperties": false
         },
         "articulations": {
           "description": "§20.2 custom articulations, named `x-<vendor>.<name>`.",
@@ -1173,7 +1205,7 @@
           "additionalProperties": false
         },
         "instruments": {
-          "description": "§20.2 custom instruments (e.g. `x-jx.baritone-gtr`). The spec prefixes its example but does not require a prefix for instruments.",
+          "description": "§20.2 custom instruments (e.g. `x-jx.baritone-gtr`). Names MUST be prefixed `x-<vendor>.` (§20.2); the prefix is checked in a later stage.",
           "type": "object",
           "patternProperties": {
             "^x-[a-z0-9-]+$": true
@@ -1274,7 +1306,7 @@
       "unevaluatedProperties": false
     },
     "chords": {
-      "description": "§6.4 / §8.1 harmony track: one music string (or expanded bar) of chord symbols per section bar. Interpretation: because §8.1 also requires a pickup string when the section declares a pickup, and §18.2 E-BAR-COUNT says the array length equals `bars`, the object form `{ \"pickup\": …, \"bars\": [ … ] }` (mirroring part entries) is also accepted.",
+      "description": "§6.4 / §8.1 harmony track using chord symbols (§9.6). Without a pickup: an array of exactly `bars` music strings (or expanded bars). With a pickup: an object `{ \"pickup\": …, \"bars\": [ … ] }`, shaped like a part entry. The section schema rejects the object form when the section declares no pickup; a pickup section whose harmony track is an array lacks a pickup string, which is E-PICKUP-MISSING (stage 5). Bar counts (E-BAR-COUNT) are stage 5.",
       "anyOf": [
         {
           "type": "array",
@@ -1284,7 +1316,7 @@
           }
         },
         {
-          "description": "Harmony track with a pickup bar.",
+          "description": "Harmony track with a pickup bar (used only when the section declares `pickup`).",
           "type": "object",
           "$ref": "#/$defs/xKeys",
           "properties": {
@@ -1299,7 +1331,7 @@
               }
             }
           },
-          "required": ["bars"],
+          "required": ["pickup", "bars"],
           "unevaluatedProperties": false
         }
       ]
@@ -1345,7 +1377,7 @@
           "$ref": "#/$defs/chords"
         },
         "parts": {
-          "description": "§8.1 an entry for every part in the song, keyed by part id (completeness, E-PART-MISSING / E-PART-UNKNOWN, is stage 5). A key of the form `x-<vendor>` is extension data, so a part id beginning `x-` cannot be used here.",
+          "description": "§8.1 an entry for every part in the song, keyed by part id (completeness, E-PART-MISSING / E-PART-UNKNOWN, is stage 5). A key of the form `x-<vendor>` is extension data (§20.1).",
           "type": "object",
           "patternProperties": {
             "^x-[a-z0-9-]+$": true
@@ -1386,6 +1418,22 @@
         }
       },
       "required": ["id", "name", "bars", "chords", "parts"],
+      "if": {
+        "not": {
+          "properties": {
+            "pickup": true
+          },
+          "required": ["pickup"]
+        }
+      },
+      "then": {
+        "properties": {
+          "chords": {
+            "description": "§8.1: the object form of `chords` is used only when the section declares a pickup.",
+            "type": "array"
+          }
+        }
+      },
       "unevaluatedProperties": false
     },
     "op_replace": {
@@ -1419,7 +1467,7 @@
       "unevaluatedProperties": false
     },
     "op_set": {
-      "description": "§15.2 `set`: set values at the target's level (§14.1). Interpretation: `mods` (shape not specified) accepts an expanded `mods` object or a compact modifier string.",
+      "description": "§15.2 `set`: set values at the target's level (§14.1). `mods` is an expanded modifier object (§10.2) merged into each targeted event: a named modifier replaces the event's value for that name.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1433,22 +1481,13 @@
           "$ref": "#/$defs/dynamicLevel"
         },
         "pattern": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/patternId"
         },
         "voicing": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "#/$defs/voicingId"
         },
         "mods": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/mods"
-            },
-            {
-              "type": "string"
-            }
-          ]
+          "$ref": "#/$defs/mods"
         },
         "render": {
           "$ref": "#/$defs/render"
@@ -1553,7 +1592,7 @@
       "unevaluatedProperties": false
     },
     "op_scale": {
-      "description": "§15.2 `scale`: multiply durations and offsets of whole bars.",
+      "description": "§15.2 `scale`: multiply durations and offsets of whole bars, measured from the start of the target; `factor` is a fraction > 0. The bar count never changes (overflow and fill rules are later stages).",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1571,7 +1610,7 @@
       "unevaluatedProperties": false
     },
     "op_insert": {
-      "description": "§15.2 `insert`: insert events at a point, replacing an equal span of rest.",
+      "description": "§15.2 `insert`: insert events at the target, which MUST be a point path (§13.1; path grammar is a later stage), replacing an equal span of rest in that voice. There is no `at` field.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1581,16 +1620,12 @@
         "target": {
           "$ref": "#/$defs/path"
         },
-        "at": {
-          "description": "Point path (§13.1).",
-          "$ref": "#/$defs/path"
-        },
         "events": {
           "description": "Music string (or, per §10.1, expanded bar) of the events to insert.",
           "$ref": "#/$defs/musicBar"
         }
       },
-      "required": ["op", "target", "at", "events"],
+      "required": ["op", "target", "events"],
       "unevaluatedProperties": false
     },
     "op_delete": {
@@ -1624,7 +1659,7 @@
       "unevaluatedProperties": false
     },
     "op_lyrics": {
-      "description": "§15.2 `lyrics`: replace lyric bars for the targeted vocal part. Only `bars` is defined by §15.2 (no `pickup`).",
+      "description": "§15.2 `lyrics`: replace lyric bars for the targeted vocal part, and the pickup's lyric when `pickup` is given.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1640,13 +1675,17 @@
           "items": {
             "type": "string"
           }
+        },
+        "pickup": {
+          "description": "Syllable string for the pickup bar (optional).",
+          "type": "string"
         }
       },
       "required": ["op", "target", "bars"],
       "unevaluatedProperties": false
     },
     "op_tag": {
-      "description": "§15.2 `tag`: add a tag on the targeted event.",
+      "description": "§15.2 `tag`: add a tag on the targeted event. `name` is a tag slug without `#`.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1664,7 +1703,7 @@
       "unevaluatedProperties": false
     },
     "op_untag": {
-      "description": "§15.2 `untag`: remove a tag from the targeted event.",
+      "description": "§15.2 `untag`: remove a tag from the targeted event. `name` is a tag slug without `#`.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1682,7 +1721,7 @@
       "unevaluatedProperties": false
     },
     "op_fingering": {
-      "description": "§15.2 `fingering`: set or clear (`null`) string/fret positions (§17). Interpretation (shape not specified): `positions` is `null`, a single position (object or compact `s<n>f<n>`), or an array of those, with `null` entries clearing individual notes.",
+      "description": "§15.2 `fingering`: set or clear string/fret positions (§17). `positions` is `null` (clear every targeted position), one position for a note target (`\"s1f15\"` or `{ \"string\": 1, \"fret\": 15 }`), or for a chord target an array aligned with its pitches, low to high, where a `null` entry clears that note. Matching the value's shape to the target is a later stage.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {
@@ -1759,7 +1798,7 @@
       "unevaluatedProperties": false
     },
     "op_humanize": {
-      "description": "§15.2 `humanize`: set the humanize render rule only (§16.6).",
+      "description": "§15.2 `humanize`: sets `render.humanize` to that preset at the target's level (§16.6); written notes never move.",
       "type": "object",
       "$ref": "#/$defs/xKeys",
       "properties": {

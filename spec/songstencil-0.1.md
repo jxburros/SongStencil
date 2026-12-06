@@ -183,7 +183,7 @@ A song file is one object with ten top-level keys, always in this order (canonic
 | `arrangement` | yes | Ordered instances of sections, at least one |
 | `annotations` | no | Notes on intent, performance or production attached to paths |
 | `locks` | no | Paths that operations and generators MUST NOT change |
-| `provenance` | no | Who wrote what: human or a named AI provider, per path |
+| `provenance` | no | Who wrote what: human, a named AI provider or an importer, per path |
 
 Any object at any level MAY also carry `x-<vendor>` keys (§20).
 
@@ -467,7 +467,7 @@ Sections define reusable blocks of bars for every part; the arrangement plays th
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | Unique slug, same rules as part ids; MUST NOT contain `.`; MUST NOT be `song`, which is a reserved path scope (§13.1) |
+| `id` | yes | Unique slug, same rules as part ids; MUST NOT contain `.`; MUST NOT be `song`, which is a reserved path scope (§13.1). `chords` and `lyrics` are excluded for section ids too, so a reserved word never names two things |
 | `name` | yes | Display name ("Pre-Chorus") |
 | `bars` | yes | Number of full bars, integer ≥ 1 |
 | `pickup` | no | Length of a partial bar 0 (§5.5) |
@@ -587,7 +587,7 @@ A4:1/4(dyn=ff)
 
 ### 9.6 Chord symbols in the harmony track
 
-In a section's `chords` array, events use bare chord symbols (no braces) or `N.C.`: `"C:1/2 G/B:1/2"`, `"N.C.:1"`. Every bar of the harmony track MUST sum to the bar length like any part.
+In a section's `chords` harmony track (§8.1), events use bare chord symbols (no braces) or `N.C.`: `"C:1/2 G/B:1/2"`, `"N.C.:1"`. Every bar of the harmony track MUST sum to the bar length like any part.
 
 ### 9.7 Drum names (v0.1)
 
@@ -901,7 +901,7 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 | `tacet` | — | Make the targeted part rest for the whole instance or section |
 | `lyrics` | `bars`: syllable strings; `pickup`: syllable string (optional) | Replace lyric bars for the targeted vocal part, and the pickup's lyric when `pickup` is given |
 | `tag` / `untag` | `name`: tag slug without `#` | Add or remove a tag on the targeted event |
-| `fingering` | `positions` | Set or clear string/fret positions (§17). For a note target, one position: `"s1f15"` or `{ "string": 1, "fret": 15 }`. For a chord target, an array aligned with its pitches, low to high, where a `null` entry clears that note. `null` in place of the whole value clears every targeted position. A target matching several events applies the same value to each |
+| `fingering` | `positions` | Set or clear string/fret positions (§17). For a note target, one position: `"s1f15"` or `{ "string": 1, "fret": 15 }`. For a chord target, an array aligned with its pitches, low to high, where a `null` entry clears that note. `null` in place of the whole value clears every targeted position. A target matching several events applies the same value to each. The operation always writes fixed positions: an `auto` field, if present, MUST be `false` |
 | `invert` | `around`: pitch | Mirror pitches around a pivot (melodic inversion), spelling `key` |
 | `retrograde` | — | Reverse event order within the targeted whole bars |
 | `humanize` | `amount`: `light`, `medium`, `heavy` | Sets `render.humanize` to that preset at the target's level (§16.6); written notes never move |
@@ -1191,7 +1191,7 @@ Examples:
 
 ### 20.2 Custom vocabulary
 
-Custom articulations, techniques, instruments, patterns and voicings are declared in `definitions` and then used by name like built-ins. Custom articulation and technique names MUST be prefixed `x-<vendor>.` so they never collide with future standard names.
+Custom articulations, techniques, instruments, patterns and voicings are declared in `definitions` and then used by name like built-ins. Custom articulation, technique and instrument names MUST be prefixed `x-<vendor>.` so they never collide with future standard names.
 
 ```json
 "definitions": {
