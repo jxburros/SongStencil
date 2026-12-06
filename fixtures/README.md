@@ -2,7 +2,7 @@
 
 A fixture is a small input paired with the output the specification requires for it. Fixtures are the contract between the specification and every implementation (§21.4, §24.2 step 0): a feature is supported when its fixture passes, and not before.
 
-> **Status: written by hand; all 22 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: written by hand; all 35 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Layout
 
@@ -63,8 +63,21 @@ A song with no problems has `{ "diagnostics": [] }`.
 | [`drafts/selection-cuts-tie`](drafts/selection-cuts-tie/) | The same draft; `vox`, bar 1 only, which ends inside a tie | `E-SELECTION` at `chorus.1/vox/bar 1/@1/2` |
 | [`drafts/selection-invalid-bar`](drafts/selection-invalid-bar/) | The same draft; both parts, the bridge with its incomplete bar | `E-BAR-SUM` at error severity |
 | [`drafts/full-export-refused`](drafts/full-export-refused/) | The same draft, no selection | `E-DRAFT` at `song`, with the incomplete bar listed as a warning |
+| [`validation/stretch-fixed-chord`](validation/stretch-fixed-chord/) | A guitar chord with fixed positions on frets 1 and 8 (§17.3 rule 3) | `W-STRETCH` at `intro/gtr/bar 1/@0` |
+| [`validation/stretch-within-span`](validation/stretch-within-span/) | The same chord on frets 1 and 5 | No diagnostics |
+| [`validation/harmony-mismatch`](validation/harmony-mismatch/) | `{Em}` where the harmony track has G | `W-HARMONY` at `intro/gtr/bar 1/@1/2` |
+| [`validation/harmony-enharmonic`](validation/harmony-enharmonic/) | `{Gbm}` over an `F#m` harmony track | No diagnostics |
+| [`validation/voice-overlap`](validation/voice-overlap/) | Voice 2 sounds C5 while voice 1 holds C5 | `W-VOICE-OVERLAP` at `intro/keys/bar 1/@1/2/v2` |
+| [`validation/voice-no-overlap`](validation/voice-no-overlap/) | The same voices on different pitches | No diagnostics |
+| [`validation/tuplet-incomplete`](validation/tuplet-incomplete/) | Two triplet eighths, then a lone one | `W-TUPLET` at `@0` and at `@5/12` |
+| [`validation/tuplet-complete`](validation/tuplet-complete/) | Three triplet eighths | No diagnostics |
+| [`validation/empty-selector`](validation/empty-selector/) | An annotation on `*/gtr/[mod=vib]` in a song with no vibrato | `W-EMPTY-SELECTOR` at the selector |
+| [`validation/selector-matches`](validation/selector-matches/) | An annotation on `*/gtr/[mod=bend]`, which matches the bent note | No diagnostics |
+| [`validation/extension-field`](validation/extension-field/) | `x-luthier` in `meta` and `x-songdeck` on a part (§20.1) | `W-EXT-UNKNOWN` at `song` and at `*/keys` |
+| [`validation/duplicate-section-event`](validation/duplicate-section-event/) | Two tempo events at one position (§8.2) | `E-SCHEMA` at `intro`; §18.3 names no code for this rule |
+| [`validation/section-events-distinct`](validation/section-events-distinct/) | A tempo and a key event at one position | No diagnostics |
 
-Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. An implementation that rejects everything cannot pass.
+Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. Each new stage 6 fixture is listed next to its twin, which changes one note, chord, position or field. An implementation that rejects everything cannot pass.
 
 ## 4. Coverage required for the studio handoff
 
@@ -89,7 +102,7 @@ Still missing:
 | `expected.canonical.json` and `expected.resolved.json` for `core/*` | The formatter and resolver. Their first output is reviewed line by line and then frozen |
 | A voicing chosen from the default table; a capo | The resolver |
 | Humanize with a seed (§16.7); vibrato and slide curves (§16.8) | The renderer |
-| Every remaining v0.1 rule: each error and warning code in §18 with no fixture above, pickups, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
+| Every remaining v0.1 rule: each error and warning code in §18 with no fixture above (see [docs/spec-status.md](../docs/spec-status.md) section 3.3), pickups, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
 
 ## 5. Rules
 
@@ -99,5 +112,5 @@ These restate [CONTRIBUTING.md](../CONTRIBUTING.md) section 4.
 - A fixture tests one thing. Start from `three-notes` or `hold-the-line` and change as little as possible.
 - An expected output is changed only on purpose, reviewed line by line, with the reason in the pull request.
 - Fixtures of a released version are frozen. A change that makes one fail is a breaking change (§21.4).
-- A cell in [SUPPORT.md](../SUPPORT.md) says `supported` only with a link to a passing fixture. Nothing here has been run, so no cell changes because of this directory yet.
+- A cell in [SUPPORT.md](../SUPPORT.md) says `supported` only with a link to a passing fixture.
 - Fixture music is original and covered by [LICENSING.md](../LICENSING.md).

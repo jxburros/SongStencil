@@ -47,7 +47,7 @@ export function noteOptions(s: Strings, midi: number): Position[] {
   return out;
 }
 
-function spanOk(ps: Position[]): boolean {
+export function spanOk(ps: Position[]): boolean {
   const fretted = ps.filter((p) => p.fret > 0).map((p) => p.fret);
   if (fretted.length < 2) return true;
   const lo = Math.min(...fretted);

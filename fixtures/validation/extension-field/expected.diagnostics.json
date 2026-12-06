@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-EXT-UNKNOWN",
+      "path": "song"
+    },
+    {
+      "severity": "warning",
+      "code": "W-EXT-UNKNOWN",
+      "path": "*/keys"
+    }
+  ]
+}

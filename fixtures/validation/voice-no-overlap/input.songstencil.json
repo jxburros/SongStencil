@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Two voices, different pitches"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "C:1"
+      ],
+      "parts": {
+        "keys": {
+          "bars": [
+            "C5:1 // E4:1/2 A4:1/2"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

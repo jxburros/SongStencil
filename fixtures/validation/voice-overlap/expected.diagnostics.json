@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-VOICE-OVERLAP",
+      "path": "intro/keys/bar 1/@1/2/v2"
+    }
+  ]
+}

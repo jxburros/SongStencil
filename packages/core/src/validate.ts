@@ -21,6 +21,8 @@ import { applyOp, SectionEditor } from "./ops.js";
 import { instrumentInfo, isVocalPart, partStrings, DYNAMIC_LEVELS } from "./vocab.js";
 import { countBars } from "./pointer.js";
 import { lockOverlaps } from "./locks.js";
+import { barSanity, duplicateSectionEvents, extensionFields, isSelector, selectorMatches } from "./sanity.js";
+import { hasErrors } from "./diagnostics.js";
 
 interface D extends Diagnostic {
   relax?: boolean;
@@ -126,9 +128,11 @@ export function checkSection(song: Song, section: any, startMeter: any, scope: s
   for (const e of section.events ?? []) {
     if (e?.meter && e.at && e.at.offset !== "0") out.stage5.push(diag("E-METER-OFFSET", scope, "A meter change must be at offset 0.", { stage: 3 }));
   }
+  out.stage3.push(...duplicateSectionEvents(section, scope));
 
   // harmony track
   const chords = section.chords;
+  const harmony = new Map<number, Ev[]>();
   if (chords !== undefined) {
     const list: any[] = Array.isArray(chords) ? chords : Array.isArray(chords?.bars) ? chords.bars : [];
     if (!Array.isArray(chords) && hasPickup && chords?.pickup === undefined)
@@ -144,6 +148,7 @@ export function checkSection(song: Song, section: any, startMeter: any, scope: s
         for (const pr of r.problems) out.stage3.push(diag(pr.code, bPath(scope, "chords", b), pr.message, { stage: 3 }));
         continue;
       }
+      harmony.set(b, r.events);
       const s = voiceSums(r.events).get(1) ?? Frac.ZERO;
       if (!s.eq(len)) out.stage5.push({ ...diag("E-BAR-SUM", bPath(scope, "chords", b), `The harmony bar sums to ${s}; the bar length is ${len}.`, { stage: 5 }), relax: true });
     }
@@ -183,6 +188,7 @@ export function checkSection(song: Song, section: any, startMeter: any, scope: s
     bars.forEach((evs, b) => {
       if (!evs) return;
       const len = lengths[b];
+      out.stage6.push(...barSanity(evs, harmony.get(b) ?? null, (at, v) => evPath(scope, p.id, b, at, v)));
       for (const [v, s] of voiceSums(evs)) {
         if (!s.eq(len)) out.stage5.push({ ...diag("E-BAR-SUM", bPath(scope, p.id, b, v), `Voice ${v} sums to ${s}; the bar length is ${len}.`, { stage: 5 }), relax: true });
       }
@@ -417,6 +423,8 @@ export function validate(song: Song, options: ValidateOptions = {}): Diagnostic[
     const def = defChecks.get(sec.id);
     const defKeys = new Set([...(def?.stage3 ?? []), ...(def?.stage4 ?? []), ...(def?.stage5 ?? [])].map((d) => `${d.code}|${d.path.replace(sec.id, inst.id)}`));
     const after = checkSection(song, res.section, meter, inst.id);
+    const defWarn = new Set((def?.stage6 ?? []).map((d) => `${d.code}|${d.path.replace(sec.id, inst.id)}`));
+    stage[6].push(...after.stage6.filter((d) => !defWarn.has(key(d))));
     const fresh = [...after.stage3, ...after.stage4, ...after.stage5].filter((d) => !defKeys.has(key(d)));
     for (const d of fresh) {
       let index = ops.length - 1;
@@ -436,13 +444,30 @@ export function validate(song: Song, options: ValidateOptions = {}): Diagnostic[
   }
 
   // annotations and locks (§4.3)
+  const selectorTargets: string[] = [];
   for (const list of ["annotations", "locks"]) {
     for (const a of song[list] ?? []) {
       if (typeof a?.target !== "string") continue;
       const problem = resolveTargetProblem(song, a.target);
       if (problem) stage[4].push(diag("E-REF", a.target, problem, { stage: 4 }));
+      else if (isSelector(a.target)) selectorTargets.push(a.target);
     }
   }
+  // A read selector that matches nothing is a warning (§13.3). Annotations and locks only read their
+  // targets. Matching needs the resolved song, so it is checked only when nothing else is wrong.
+  if (selectorTargets.length && !hasErrors(stage.slice(1, 6).flat())) {
+    for (const t of new Set(selectorTargets)) {
+      let n = 1;
+      try {
+        n = selectorMatches(song, t);
+      } catch {
+        n = 1;
+      }
+      if (n === 0) stage[6].push(diag("W-EMPTY-SELECTOR", t, `The selector ${t} matches nothing.`, { stage: 6 }));
+    }
+  }
+
+  stage[6].push(...extensionFields(song));
 
   const all: D[] = stage.flat();
   // de-duplicate identical findings

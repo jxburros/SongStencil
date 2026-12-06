@@ -1,0 +1,56 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Annotation selector that matches"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Guitar",
+      "instrument": "guitar.acoustic"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "C:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "G4:1(bend=0>2)@s1f3"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ],
+  "annotations": [
+    {
+      "target": "*/gtr/[mod=bend]",
+      "kind": "performance",
+      "text": "Bend slowly"
+    }
+  ]
+}

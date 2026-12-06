@@ -1,0 +1,55 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Extension fields",
+    "x-luthier": {
+      "gripView": "thumbnails"
+    }
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano",
+      "x-songdeck": {
+        "pan": -20
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "C:1"
+      ],
+      "parts": {
+        "keys": {
+          "bars": [
+            "C4:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

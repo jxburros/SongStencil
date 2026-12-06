@@ -93,7 +93,7 @@ function barRange(p: PathT, ed: SectionEditor): number[] {
   return out;
 }
 
-function targetParts(p: PathT, song: Song): string[] {
+export function targetParts(p: PathT, song: Song): string[] {
   const parts: any[] = song.parts ?? [];
   const t = p.track;
   if (!t || t.kind === "all") return parts.map((x) => x.id);
@@ -120,7 +120,7 @@ function pathText(p: PathT, part?: string, bar?: number): string {
   return segs.join("/");
 }
 
-function matchFilter(e: Ev, filter: string | undefined): boolean {
+export function matchFilter(e: Ev, filter: string | undefined): boolean {
   if (!filter) return true;
   let m: RegExpExecArray | null;
   if ((m = /^pitch(>=|<=|!=|=|<|>)(.+)$/.exec(filter))) {
