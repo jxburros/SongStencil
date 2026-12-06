@@ -15,6 +15,11 @@ function validator(): any {
   return compiled;
 }
 
+/** Narrows parsed JSON to the v0.1 source document shape; validate() checks musical semantics. */
+export function isSong(value: unknown): value is import("./model.js").Song {
+  return validator()(value);
+}
+
 function unescape(seg: string): string {
   return seg.replace(/~1/g, "/").replace(/~0/g, "~");
 }
@@ -101,6 +106,18 @@ export function schemaDiagnostics(song: any): Diagnostic[] {
   const list = [...seen.values()];
   const specificPaths = new Set(list.filter((d) => d.code !== "E-SCHEMA").map((d) => d.path));
   return list.filter((d) => d.code !== "E-SCHEMA" || !specificPaths.has(d.path));
+}
+
+let envelopeCompiled: any = null;
+
+/** Operations are checked separately so their diagnostics retain batch indexes. */
+export function validBatchEnvelope(value: unknown): boolean {
+  if (!envelopeCompiled) {
+    const ajv = new Ajv2020({ strict: false, validateFormats: false });
+    const { $defs } = SCHEMA_0_1;
+    envelopeCompiled = ajv.compile({ ...$defs.batch, $defs, properties: { ...$defs.batch.properties, batch: { type: "array" } } });
+  }
+  return envelopeCompiled(value);
 }
 
 let opCompiled: any = null;

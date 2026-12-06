@@ -2,6 +2,6 @@
   "batch": [
     { "op": "replace", "target": "chorus.2/lead/bar 2/@0", "with": "E5:1/4@s1f12" }
   ],
-  "author": "ai",
+  "author": "ai:example",
   "reason": "Try to change the first note of the final solo, which is locked"
 }

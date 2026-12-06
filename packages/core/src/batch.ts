@@ -4,7 +4,8 @@ import { carriedStarts, clone, sectionById, type Song } from "./song.js";
 import { applyOp, SectionEditor } from "./ops.js";
 import { lockOverlaps } from "./locks.js";
 import { validate } from "./validate.js";
-import { operationProblem } from "./schema.js";
+import type { Batch, Operation } from "./model.js";
+import { operationProblem, validBatchEnvelope } from "./schema.js";
 import { type Diagnostic, diag, hasErrors } from "./diagnostics.js";
 
 export interface BatchResult {
@@ -19,8 +20,12 @@ export interface BatchOptions {
 }
 
 /** Applies a batch atomically: all operations or none (§15.3). */
-export function applyBatch(song: Song, batch: any, options: BatchOptions = {}): BatchResult {
-  const ops: any[] = Array.isArray(batch?.batch) ? batch.batch : Array.isArray(batch) ? batch : [];
+export function applyBatch(song: Song, batch: Batch | Operation[], options: BatchOptions = {}): BatchResult {
+  const envelope = Array.isArray(batch) ? { batch } : batch;
+  if (!validBatchEnvelope(envelope)) {
+    return { applied: false, song, diagnostics: [diag("E-SCHEMA", "song", "Expected a batch object with an operation array and valid proposal metadata.")] };
+  }
+  const ops = envelope.batch;
   const work = clone(song);
   const diagnostics: Diagnostic[] = [];
   const starts = carriedStarts(work);
@@ -38,7 +43,7 @@ export function applyBatch(song: Song, batch: any, options: BatchOptions = {}): 
       return;
     }
     for (const lk of work.locks ?? []) {
-      if (lockOverlaps(work, lk.target, target)) {
+      if (lockOverlaps(work, lk.target, target, op.op)) {
         diagnostics.push(diag("E-LOCKED", target, `The target is locked by "${lk.target}"${lk.reason ? ` (${lk.reason})` : ""}.`, { index }));
         return;
       }
@@ -93,10 +98,10 @@ export function applyBatch(song: Song, batch: any, options: BatchOptions = {}): 
     diagnostics.push(...after);
   }
   if (hasErrors(diagnostics)) return { applied: false, song, diagnostics };
-  if (batch?.author && options.modified !== undefined) {
+  if (envelope.author) {
     work.provenance = work.provenance ?? [];
-    for (const op of ops) work.provenance.push({ target: op.target, author: batch.author, ...(batch.reason ? { note: batch.reason } : {}) });
-    work.meta.modified = options.modified;
+    for (const op of ops) work.provenance.push({ target: op.target, author: envelope.author, ...(envelope.reason ? { note: envelope.reason } : {}) });
+    if (options.modified !== undefined) work.meta.modified = options.modified;
   }
   return { applied: true, song: work, diagnostics };
 }

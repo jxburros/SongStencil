@@ -387,9 +387,15 @@ export function printToken(e: Ev, kind: "part" | "chords" = "part"): string {
   return `${body}:${printDur(e.dur!)}${printMods(e.mods)}${printPos(e.position)}${tag}`;
 }
 
+/** Vendor fields on bars, events and positions have no spelling in a music string. */
+export function hasExtensionData(value: unknown): boolean {
+  return value !== null && typeof value === "object" &&
+    Object.entries(value).some(([key, child]) => /^x-[a-z0-9-]+$/.test(key) || hasExtensionData(child));
+}
+
 /** Prints the canonical music string of a bar (§19.2). Returns null when a voice has gaps or overlaps. */
 export function printBar(events: Ev[], barLength: Frac, kind: "part" | "chords" = "part"): string | null {
-  if (contiguityProblems(events).length) return null;
+  if (hasExtensionData(events) || contiguityProblems(events).length) return null;
   const voices = [...new Set(events.map((e) => e.voice ?? 1))].sort((a, b) => a - b);
   if (
     kind === "part" &&

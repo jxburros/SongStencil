@@ -82,6 +82,7 @@ function encodeTrack(track: MidiTrack): Uint8Array {
     switch (e.type) {
       case "tempo": {
         const t = e.microsecondsPerQuarter;
+        if (!Number.isInteger(t) || t < 1 || t > 0xffffff) throw new RangeError("MIDI tempo must fit in 1–16777215 microseconds per quarter.");
         out.push(0xff, 0x51, 0x03, (t >> 16) & 0xff, (t >> 8) & 0xff, t & 0xff);
         break;
       }

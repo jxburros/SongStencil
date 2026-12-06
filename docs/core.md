@@ -150,7 +150,7 @@ Shape of the resolved form (§10.4):
 
 The same engine runs instance overrides during `resolve`, so an override and an edit can never behave differently.
 
-`applyBatch` never reads the clock. Callers that want `meta.modified` updated or a `provenance` entry added for an accepted proposal (§15.3) pass those values in.
+`applyBatch` never reads the clock. An accepted authored batch adds a provenance entry for each operation (§15.3). Callers can pass `{ modified }` to set the timestamp.
 
 ## 8. What the specification fixes and what is left to the core
 

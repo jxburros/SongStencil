@@ -42,6 +42,9 @@ const dir = mkdtempSync(join(tmpdir(), "songstencil-install-"));
 writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "clean-install-check", private: true, type: "module" }));
 sh(npm, ["install", "--no-audit", "--no-fund", "--ignore-scripts=false", tarball], { cwd: dir });
 
+copyFileSync(join(ROOT, "packages/core/test/public-types.mts"), join(dir, "public-types.mts"));
+sh(process.execPath, [join(ROOT, "node_modules/typescript/bin/tsc"), "--strict", "--noEmit", "--target", "ES2022", "--module", "NodeNext", "public-types.mts"], { cwd: dir });
+
 const bin = join(dir, "node_modules/.bin/songstencil");
 if (!existsSync(bin)) (console.error("the songstencil command was not installed"), process.exit(1));
 const cli = (args, expect = 0) => sh(bin, args, { cwd: dir, expect, shell: process.platform === "win32" });

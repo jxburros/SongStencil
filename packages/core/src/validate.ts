@@ -20,7 +20,7 @@ import {
 import { applyOp, SectionEditor } from "./ops.js";
 import { instrumentInfo, isVocalPart, partStrings, DYNAMIC_LEVELS } from "./vocab.js";
 import { countBars } from "./pointer.js";
-import { lockOverlaps } from "./locks.js";
+import { lockOverlaps, tagPaths } from "./locks.js";
 import { barSanity, duplicateSectionEvents, extensionFields, isSelector, selectorMatches } from "./sanity.js";
 import { hasErrors } from "./diagnostics.js";
 
@@ -79,7 +79,7 @@ export function readPart(song: Song, section: any, pid: string, lengths: Frac[],
 }
 
 /** Tie continuations per bar: keys "bar|voice|at" of notes that continue a tie (§9.4, §12.2). */
-function tieInfo(bars: (Ev[] | null)[]): { continuations: Set<string>; dangling: { bar: number; ev: Ev }[] } {
+export function tieInfo(bars: (Ev[] | null)[]): { continuations: Set<string>; dangling: { bar: number; ev: Ev }[] } {
   const continuations = new Set<string>();
   const dangling: { bar: number; ev: Ev }[] = [];
   const seq: { bar: number; ev: Ev }[] = [];
@@ -312,7 +312,7 @@ export function instanceSection(song: Song, inst: any, startMeter: any, key: any
       continue;
     }
     for (const lk of song.locks ?? []) {
-      if (lockOverlaps(song, lk.target, `${inst.id}/${rel}`)) problems.push({ index: i, code: "E-LOCKED", path: `${inst.id}/${rel}`, message: `The target is locked by "${lk.target}".` });
+      if (lockOverlaps(song, lk.target, `${inst.id}/${rel}`, op.op)) problems.push({ index: i, code: "E-LOCKED", path: `${inst.id}/${rel}`, message: `The target is locked by "${lk.target}".` });
     }
     for (const pr of applyOp(song, ed, op, rel)) problems.push({ index: i, code: pr.code, path: `${inst.id}/${pr.path}`, message: pr.message });
   }
@@ -337,7 +337,18 @@ export interface ValidateOptions {
 }
 
 /** Validates a parsed song: every diagnostic from stages 2 to 6 (§18). */
-export function validate(song: Song, options: ValidateOptions = {}): Diagnostic[] {
+export function validate(input: unknown, options: ValidateOptions = {}): Diagnostic[] {
+  // Stage 2 can diagnose incomplete documents. Later stages inspect musical structure.
+  try {
+    return validateDocument(input as Song & { jxm?: unknown }, options);
+  } catch (error) {
+    const diagnostics = schemaDiagnostics(input);
+    if (diagnostics.length) return diagnostics;
+    throw error;
+  }
+}
+
+function validateDocument(song: Song & { jxm?: unknown }, options: ValidateOptions): Diagnostic[] {
   const stage: D[][] = [[], [], [], [], [], [], []];
   if (!song || typeof song !== "object" || Array.isArray(song)) return [diag("E-SCHEMA", "song", "The file is not a JSON object.", { stage: 1 })];
   const draft = song.meta?.draft === true && !options.ignoreDraft;
@@ -451,7 +462,7 @@ export function validate(song: Song, options: ValidateOptions = {}): Diagnostic[
 
   // annotations and locks (§4.3)
   const selectorTargets: string[] = [];
-  for (const list of ["annotations", "locks"]) {
+  for (const list of ["annotations", "locks"] as const) {
     for (const a of song[list] ?? []) {
       if (typeof a?.target !== "string") continue;
       const problem = resolveTargetProblem(song, a.target);
@@ -499,7 +510,7 @@ export function resolveTargetProblem(song: Song, target: string): string | null 
     sec = sectionById(song, inst.section);
   } else if (p.scopeKind === "tag") {
     const tag = p.scope!.slice(1);
-    const found = (song.sections ?? []).some((s: any) => JSON.stringify(s.parts ?? {}).includes(`#${tag}`)) || song.definitions?.tags?.[tag];
+    const found = !tagPaths(song, tag).next().done;
     return found ? null : `No tag #${tag}.`;
   } else return null;
   if (!sec) return `No section ${p.scope}.`;

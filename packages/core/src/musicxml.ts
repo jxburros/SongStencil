@@ -2,12 +2,13 @@
 import { Frac } from "./fraction.js";
 import type { Ev, Position } from "./musicstring.js";
 import { instanceLyrics, type Resolved, type ResolvedBar } from "./resolve.js";
-import { parsePitch, midiOf, keyFifths, spellMidi, MINOR_FLAG_MODES } from "./pitch.js";
+import { parsePitch, midiOf, keyFifths, spellMidi } from "./pitch.js";
 import { parseChordSymbol, chordIntervals } from "./chord.js";
 import { instrumentInfo, partStrings, DRUMS } from "./vocab.js";
 import { meterLength, type Song } from "./song.js";
 import { alignSyllables, tieContinuations } from "./text.js";
 import type { ReportEntry } from "./render.js";
+import { tieInfo } from "./validate.js";
 import { VERSION } from "./version.js";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -191,6 +192,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
     const seenInst = new Set<string>();
     // A hairpin (§9.9) runs until the next dynamic mark in the part, or to the end of the song.
     const wedge = { open: false };
+    const incoming = tieInfo(resolved.bars.map((b) => b.parts[pid]?.events ?? [])).continuations;
     const ties = tieContinuations(resolved.bars, pid);
     let measureNo = 0;
     resolved.bars.forEach((b, bi) => {
@@ -201,7 +203,12 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
       if (bi === 0) attrs.push(`<divisions>${divisions}</divisions>`);
       const k = JSON.stringify(b.key);
       if (k !== lastKey) {
-        attrs.push(`<key><fifths>${keyFifths(b.key)}</fifths><mode>${MINOR_FLAG_MODES.has(b.key?.mode) ? "minor" : "major"}</mode></key>`);
+        let mode = b.key.mode;
+        if (mode === "harmonic-minor" || mode === "melodic-minor") {
+          report.push({ path: b.instance, category: "approximated", explanation: `MusicXML represents ${mode} with a minor key signature.` });
+          mode = "minor";
+        }
+        attrs.push(`<key><fifths>${keyFifths(b.key)}</fifths><mode>${mode}</mode></key>`);
         lastKey = k;
       }
       if (!b.partial && b.meter.sig !== lastSig) {
@@ -237,7 +244,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
           seenInst.add(b.instance);
           const inst = (song.arrangement ?? []).find((x: any) => x.id === b.instance);
           const sec = (song.sections ?? []).find((s: any) => s.id === inst?.section);
-          const text = (sec?.name ?? b.instance) + ((counts.get(inst?.section) ?? 1) > 1 ? ` ${b.instance.split(".").pop()}` : "");
+          const text = (sec?.name ?? b.instance) + ((counts.get(inst?.section ?? "") ?? 1) > 1 ? ` ${b.instance.split(".").pop()}` : "");
           out.push(`      <direction placement="above"><direction-type><rehearsal>${esc(text)}</rehearsal></direction-type></direction>`);
         }
         const tk = JSON.stringify(b.tempo);
@@ -310,7 +317,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
             }
             const sy = staff === 1 && v === 1 ? sylAt.get(e.at) : undefined;
             const lyric = sy ? { text: sy.endsWith("-") ? sy.slice(0, -1) : sy, syllabic: syllabic.get(e.at)! } : null;
-            out.push(...noteXml(L, e, lyric, xmlVoice, staff, ticks, report, b, false, legatoNext));
+            out.push(...noteXml(L, e, lyric, xmlVoice, staff, ticks, report, b, false, legatoNext, incoming.has(`${bi}|${v}|${e.at}`)));
             t = at.add(Frac.parse(e.dur!));
           }
           void t;
@@ -346,11 +353,22 @@ function barLen(b: ResolvedBar): Frac {
 
 function tempoDirection(tempo: any, offset: number, words?: string): string {
   const unit = Frac.parse(tempo.unit ?? "1/4");
-  const beat = unit.eq(Frac.parse("1/2")) ? "half" : unit.eq(Frac.parse("3/8")) ? "quarter" : unit.eq(Frac.parse("1/8")) ? "eighth" : "quarter";
-  const dotted = unit.eq(Frac.parse("3/8"));
-  const bpm = typeof tempo.bpm === "number" ? tempo.bpm : Frac.parse(String(tempo.bpm)).toNumber();
-  const q = Frac.parse(String(tempo.bpm)).mul(unit).mul(4).toNumber();
-  return `      <direction placement="above"><direction-type><metronome><beat-unit>${beat}</beat-unit>${dotted ? "<beat-unit-dot/>" : ""}<per-minute>${bpm}</per-minute></metronome></direction-type>${offset ? `<offset>${offset}</offset>` : ""}<sound tempo="${Math.round(q * 100) / 100}"/></direction>${words ? "" : ""}`;
+  const bpm = Frac.parse(String(tempo.bpm));
+  const quarterBpm = bpm.mul(unit).mul(4).toNumber();
+  let beat = "quarter";
+  let dots = "";
+  let perMinute = quarterBpm;
+  for (const [name, duration] of TYPES) {
+    for (const count of [0, 1, 2]) {
+      const dotted = duration.mul(new Frac(2n ** BigInt(count + 1) - 1n, 2n ** BigInt(count)));
+      if (unit.eq(dotted)) {
+        beat = name;
+        dots = "<beat-unit-dot/>".repeat(count);
+        perMinute = bpm.toNumber();
+      }
+    }
+  }
+  return `      <direction placement="above"><direction-type><metronome><beat-unit>${beat}</beat-unit>${dots}<per-minute>${perMinute}</per-minute></metronome></direction-type>${offset ? `<offset>${offset}</offset>` : ""}<sound tempo="${quarterBpm}"/></direction>${words ? "" : ""}`;
 }
 
 function dynamicXml(mark: string, wedge: { open: boolean }): string[] {
@@ -377,6 +395,7 @@ function noteXml(
   b: ResolvedBar,
   grace: boolean,
   legatoNext: string | null = null,
+  incomingTie = false,
 ): string[] {
   const lines: string[] = [];
   const path = `${b.instance}/${L.part.id}/bar ${b.sectionBar}/@${e.at}`;
@@ -406,7 +425,7 @@ function noteXml(
   const m = e.mods ?? {};
   pieces.forEach((sh, k) => {
     const tieStart = !isRest && (k < pieces.length - 1 || m.tie);
-    const tieStop = !isRest && k > 0;
+    const tieStop = !isRest && (k > 0 || incomingTie);
     const fullBarRest = isRest && pieces.length === 1 && e.at === "0" && b.parts[L.part.id]?.events?.filter((x: any) => (x.voice ?? 1) === (e.voice ?? 1) && x.type !== "dynamic").length === 1;
     (isRest ? [{} as Head] : heads).forEach((h, hi) => {
       const parts: string[] = [];

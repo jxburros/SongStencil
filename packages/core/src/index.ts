@@ -1,4 +1,5 @@
 // Public API of the songstencil library.
+export type { Song, Batch, Operation, Section, Part, MusicBar, Event as SongEvent, JsonValue } from "./model.js";
 export * from "./fraction.js";
 export * from "./pitch.js";
 export * from "./chord.js";
@@ -6,6 +7,7 @@ export * from "./vocab.js";
 export * from "./musicstring.js";
 export * from "./path.js";
 export * from "./diagnostics.js";
+export { isSong } from "./schema.js";
 export { parseSong, migrate } from "./parse.js";
 export { validate, refExists } from "./validate.js";
 export { format, songHash, canonicalObject } from "./canonical.js";
