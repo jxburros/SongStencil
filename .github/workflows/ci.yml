@@ -28,11 +28,7 @@ jobs:
       # and the CLI tests.
       - run: npm test
       - name: Every specification example and fixture input passes the JSON Schema stage
-        run: |
-          for f in fixtures/*/*/input.songstencil.json examples/*/*.songstencil.json; do
-            node packages/core/dist/cli.js validate "$f" --json \
-              | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8")); const s=r.diagnostics.filter(d=>d.stage===2||d.code==="E-SCHEMA"); if(s.length){console.error(process.argv[1], s); process.exit(1)}' "$f"
-          done
+        run: node scripts/check-schema-stage.mjs
       - name: Example sources are in canonical form where they claim to be
         run: |
           for f in examples/first-song/*.songstencil.json examples/final-chorus-edit/*.songstencil.json examples/draft-export/*.songstencil.json; do
@@ -59,7 +55,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-24.04, macos-14]
+        os: [ubuntu-24.04, macos-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

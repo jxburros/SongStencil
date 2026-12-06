@@ -4,8 +4,8 @@ import { type Diagnostic, diag } from "./diagnostics.js";
 /** Maps the prototype `jxm` version key to `songstencil` (§3). Returns a new object. */
 export function migrate(song: any): { song: any; migrated: boolean; diagnostics: Diagnostic[] } {
   if (!song || typeof song !== "object" || Array.isArray(song) || song.jxm === undefined) return { song, migrated: false, diagnostics: [] };
-  if (song.songstencil !== undefined && song.songstencil !== song.jxm)
-    return { song, migrated: false, diagnostics: [diag("E-VERSION", "song", "The file carries both jxm and songstencil markers with different values.", { stage: 1 })] };
+  // Conflicting markers are left in place; validate() reports them once, as E-VERSION.
+  if (song.songstencil !== undefined && song.songstencil !== song.jxm) return { song, migrated: false, diagnostics: [] };
   const out: any = { songstencil: song.songstencil ?? song.jxm };
   for (const [k, v] of Object.entries(song)) if (k !== "jxm" && k !== "songstencil") out[k] = v;
   return { song: out, migrated: true, diagnostics: [] };

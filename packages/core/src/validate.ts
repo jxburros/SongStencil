@@ -349,10 +349,16 @@ export function validate(song: Song, options: ValidateOptions = {}): Diagnostic[
     if (maj > 0) stage[1].push(diag("E-VERSION", "song", `Version ${ver} is newer than this reader supports (0.1).`, { stage: 1 }));
     else if (min > 1) stage[6].push(diag("W-EXT-UNKNOWN", "song", `Version ${ver} is newer than 0.1; unknown fields are kept and not used.`, { stage: 6 }));
   }
-  if (song.jxm !== undefined && song.songstencil !== undefined && song.jxm !== song.songstencil)
-    stage[1].push(diag("E-VERSION", "song", "The file carries conflicting jxm and songstencil markers.", { stage: 1 }));
+  const conflict = song.jxm !== undefined && song.songstencil !== undefined && song.jxm !== song.songstencil;
+  if (conflict) stage[1].push(diag("E-VERSION", "song", "The file carries conflicting jxm and songstencil markers.", { stage: 1 }));
 
-  for (const d of schemaDiagnostics(song)) stage[2].push(d);
+  // A conflicting `jxm` key is already reported as E-VERSION; the schema does not report it again as unknown.
+  let schemaInput = song;
+  if (conflict) {
+    const { jxm, ...rest } = song;
+    schemaInput = rest;
+  }
+  for (const d of schemaDiagnostics(schemaInput)) stage[2].push(d);
 
   const starts = carriedStarts(song);
   const tags: { tag: string; path: string }[] = [];

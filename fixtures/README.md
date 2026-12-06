@@ -2,7 +2,7 @@
 
 A fixture is a small input paired with the output the specification requires for it. Fixtures are the contract between the specification and every implementation (§21.4, §24.2 step 0): a feature is supported when its fixture passes, and not before.
 
-> **Status: written by hand; all 58 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: written by hand; all 62 pass against `songstencil` 0.1.0.** `npm test` (or `npm run fixtures`) runs them through `packages/core/test/fixtures.test.mjs`, and CI runs them on every change. The expected outputs were derived from the specification by hand or by a throwaway script, not copied from the implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. The exceptions are the fixtures whose subject is a stage 2 code (`arrangement-empty`, `global-missing`, `duplicate-section-event`); `scripts/check-schema-stage.mjs`, run by CI, allows a stage 2 diagnostic only where the fixture expects it. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Layout
 
@@ -93,14 +93,18 @@ A song with no problems has `{ "diagnostics": [] }`.
 | [`validation/repeat-start`](validation/repeat-start/) | `%` as the first bar (§9.8) | `E-REPEAT-START` at `intro/keys/bar 1` |
 | [`validation/meter-offset`](validation/meter-offset/) | A meter event at offset 1/2 of a bar (§8.2) | `E-METER-OFFSET` at `intro` only; the bar lengths are unchanged |
 | [`validation/version-newer-major`](validation/version-newer-major/) | `"songstencil": "1.0"` (§21.1) | `E-VERSION` at `song` |
+| [`validation/version-marker-conflict`](validation/version-marker-conflict/) | `"songstencil": "0.1"` with `"jxm": "0.0"` (§3) | `E-VERSION` at `song`, once, and no `E-SCHEMA` for the `jxm` key |
+| [`validation/version-jxm-migrated`](validation/version-jxm-migrated/) | `"jxm": "0.1"` and no `songstencil` key | No diagnostics: the marker is migrated before stage 2 |
 | [`validation/position-wrong-pitch`](validation/position-wrong-pitch/) | `A4@s1f4`, which sounds G#4 (§17.1) | `E-POSITION` at `intro/gtr/bar 1/@3/4` |
 | [`validation/position-right-pitch`](validation/position-right-pitch/) | `A4@s1f5` | No diagnostics |
 | [`validation/legato-string`](validation/legato-string/) | A hammer-on from string 1 to string 2 (§11.2) | `E-LEGATO-STRING` at `intro/gtr/bar 1/@1/2` |
 | [`validation/legato-same-string`](validation/legato-same-string/) | A hammer-on on string 1 | No diagnostics |
 | [`fingering/unvoiced-chord-symbol`](fingering/unvoiced-chord-symbol/) | `{Em11}` on guitar; neither the file nor the default table has a voicing for it (§16.5, §17.3) | The song validates; export fails with `E-UNPLAYABLE` at `intro.1/gtr/bar 1/@0` |
 | [`fingering/voiced-chord-symbol`](fingering/voiced-chord-symbol/) | `{Em7}`, which the default table voices | Export succeeds |
+| [`fingering/seven-note-chord`](fingering/seven-note-chord/) | A seven-note chord on six strings, then one fixed position that puts the part in per-string mode (§16.9, §17.3 rule 2) | The song validates; export fails with `E-UNPLAYABLE` at `intro.1/gtr/bar 1/@0` |
+| [`fingering/four-note-chord`](fingering/four-note-chord/) | The same bar with a four-note chord | Export succeeds |
 
-Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. Each new stage 6 fixture is listed next to its twin, which changes one note, chord, position or field. The diagnostic fixtures that follow change `three-notes` in one place, so `three-notes` is their twin; `position-wrong-pitch`, `legato-string` and `unvoiced-chord-symbol` have their own. An implementation that rejects everything cannot pass.
+Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. Each new stage 6 fixture is listed next to its twin, which changes one note, chord, position or field. The diagnostic fixtures that follow change `three-notes` in one place, so `three-notes` is their twin; `position-wrong-pitch`, `legato-string`, `unvoiced-chord-symbol`, `seven-note-chord` and `version-marker-conflict` have their own. An implementation that rejects everything cannot pass.
 
 ## 4. Coverage required for the studio handoff
 
@@ -125,7 +129,7 @@ Still missing:
 | `expected.canonical.json` and `expected.resolved.json` for `core/*` | The formatter and resolver. Their first output is reviewed line by line and then frozen |
 | A capo; the full chosen voicing in `expected.resolved.json` | `expected.resolved.json` support in the runner |
 | Humanize with a seed (§16.7); vibrato and slide curves (§16.8) | The renderer |
-| `W-STALE-EXPORT`, and `E-UNPLAYABLE` when no fingering satisfies §17.3 | Package (`.songstencil.zip`) support; a fixed-position song the DP cannot finger without first failing `W-STRETCH` |
+| `W-STALE-EXPORT` | Package (`.songstencil.zip`) support |
 | Every remaining v0.1 rule: pickups that play, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
 
 ## 5. Rules

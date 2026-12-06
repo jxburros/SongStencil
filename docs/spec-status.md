@@ -7,7 +7,7 @@ This is a review of the [specification](../spec/songstencil-0.1.md) against ever
 ## 1. Summary
 
 - **`songstencil` 0.1.0 implements the specification except import.** The TypeScript library and CLI in [`packages/core`](../packages/core/README.md) parse, validate (stages 1 to 6), format, hash, resolve, finger, edit and export (MIDI, MusicXML, chord chart, lyric sheet, tab). Not implemented: MusicXML and MIDI import, the `shift` and `scale` operations, `.songstencil.zip` packages, and the Luthier and Song Deck adapters. [SUPPORT.md](../SUPPORT.md) is the feature-by-feature account.
-- **All 58 conformance fixtures pass**, and CI runs them with the example check and a clean-install check. The expected outputs of the first 22 were derived by hand before the implementation existed, and none was changed to match it; the 13 stage 6 fixtures were written from the §18.4 rules together with the checks they test, and the 23 diagnostic fixtures that followed from §18.2 and §18.3 against the finished validator.
+- **All 62 conformance fixtures pass**, and CI runs them with the example check and a clean-install check. The expected outputs of the first 22 were derived by hand before the implementation existed, and none was changed to match it; the 13 stage 6 fixtures were written from the §18.4 rules together with the checks they test, and the 27 diagnostic fixtures that followed from §18.2 and §18.3 against the finished validator.
 - **Where the specification left a detail open, the implementation's reading is in section 4.5.**
 - **Two handoff items cannot be done in this repository:** the MuseScore export for the import fixture and the Pro Tools session. Both need a person with that software.
 - The decisions the handoff documents first made on their own are now in the specification (section 4.1), and the JSON Schema and the specification agree (section 4.3). What still sits outside the specification is listed in sections 4.2, 4.4 and 4.5.
@@ -18,7 +18,7 @@ This is a review of the [specification](../spec/songstencil-0.1.md) against ever
 | --- | --- | --- |
 | [`spec/songstencil-0.1.schema.json`](../spec/songstencil-0.1.schema.json) | Stage 2 (§18.1): the shape of every object in §3 to §8, §10, §11.4, §12.1, §13.2, §15, §16 and §20, with unknown keys rejected and `x-` keys allowed everywhere | Both specification examples (§1.5, §23) and all 22 fixture inputs validate. An independent pass altered the §1.5 example to confirm each rule group rejects what it should; the 17 disagreements it found are reconciled (section 4.3) |
 | [`spec/voicings-0.1.json`](../spec/voicings-0.1.json) | §17.5 default voicings: 279 shapes for six-string guitar, standard tuning | A script checked every entry for chord tones, bass note and fret span. Draft; not reviewed by a guitarist |
-| [`fixtures/`](../fixtures/README.md), 58 fixtures | §8.2, §9.3, §9.4, §12.2, §13.3, §14.2, §15.4, §16.3, §16.4, §16.8, §16.9, §17.3, §17.4, §18.2, §18.3, §18.4, §18.5, §20.1, and the examples of §1.5 and §23 | Inputs pass the schema. Expected outputs are hand-derived; all 58 pass against 0.1.0 |
+| [`fixtures/`](../fixtures/README.md), 62 fixtures | §8.2, §9.3, §9.4, §12.2, §13.3, §14.2, §15.4, §16.3, §16.4, §16.8, §16.9, §17.3, §17.4, §18.2, §18.3, §18.4, §18.5, §20.1, and the examples of §1.5 and §23 | Inputs pass the schema. Expected outputs are hand-derived; all 62 pass against 0.1.0 |
 | [`packages/core`](../packages/core/README.md), `songstencil` 0.1.0 | The library and CLI: §3 to §19 and §22 export, except as listed in section 1 | The fixtures, the CLI tests and the four [examples](../examples/README.md), regenerated and compared by CI |
 | [`spec/cheat-sheet.md`](../spec/cheat-sheet.md), [`spec/migration.md`](../spec/migration.md) | Non-normative summaries of §9 to §15 and §3 | Compared line by line with the specification in this audit |
 | `docs/` | Contracts for the core, CLI, importer, renderer and exporter; the acceptance procedure | Compared with the specification in this audit |
@@ -31,7 +31,7 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 
 | Step | State | What exists toward it |
 | --- | --- | --- |
-| 0. Conformance fixtures | Written; all pass | 58 fixtures, run by `npm test` and CI |
+| 0. Conformance fixtures | Written; all pass | 62 fixtures, run by `npm test` and CI |
 | 1. Core library: fractions, pitches, chords, music-string parser and printer, expanded ↔ compact | Done | `packages/core/src` |
 | 2. JSON Schema and validator with every §18 code | Done | 29 of 29 error codes and 7 of 8 warning codes have a fixture (section 3.3) |
 | 3. Canonical formatter and `songHash` | Done | No `expected.canonical.json` exists; `format --check` runs on the example sources in CI |
@@ -49,7 +49,7 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 
 | Section | Specified behaviour still to build | Exists today |
 | --- | --- | --- |
-| §3 File and package | UTF-8, BOM, LF and NFC checks; `jxm` migration; package manifest, stale-export detection | Schema for the song file. No schema for `manifest.json` |
+| §3 File and package | UTF-8, BOM, LF and NFC checks; `jxm` migration; package manifest, stale-export detection | Schema for the song file; `jxm` migration and conflict fixtures. No schema for `manifest.json` |
 | §4 Top-level structure | Annotations, locks and provenance handling | Schema |
 | §5 Timing | Exact fraction arithmetic and the 2^31 limit; bar length; tempo map and ramps; pickups; carrying tempo, meter and key across instances | Schema; `E-BAR-SUM` fixture |
 | §6 Pitch, key, harmony | MIDI numbers, spelling preservation, chord-symbol parser, Roman numerals | Schema for pitch and key. Chord symbols are unchecked strings |
@@ -63,11 +63,11 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 | §14 Inheritance and overrides | The cascade; running overrides; `E-OVERRIDE` attribution | Two fixtures |
 | §15 Operations | All seventeen operations, atomic batches, proposals, locks, determinism | Schema; two `E-LOCKED` fixtures. No fixture applies an operation successfully |
 | §16 Render rules | Velocity, gate, articulations, patterns, voicings, swing, offset, humanize, seeded randomness, techniques, channel modes | Strum, pick, bend and channel-limit fixtures. Nothing for swing, humanize, seed, articulations, vibrato, slide, hammer, pull, palm mute, keyswitch, grace, fermata, tremolo |
-| §17 Fingering | Constraints, reference profile, voicing lookup, preview and commit | Table and three fixtures. Fixtures for `E-POSITION`, `E-LEGATO-STRING` and `E-UNPLAYABLE` (no table voicing). No fixture for a capo or a commit |
+| §17 Fingering | Constraints, reference profile, voicing lookup, preview and commit | Table and three fixtures. Fixtures for `E-POSITION`, `E-LEGATO-STRING` and both kinds of `E-UNPLAYABLE` (no voicing; no fingering). No fixture for a capo or a commit |
 | §18 Validation | Stages 1 and 3 to 6; diagnostics; drafts | Stage 2; fixtures in section 3.3 |
 | §19 Canonical form | Formatter, modifier ordering, `songHash` | Nothing |
 | §20 Extensions | Preservation of unknown fields, custom vocabulary with `fallback`, promotion | Schema |
-| §21 Versioning | Version dispatch, `E-VERSION`, lowest-version writing, frozen fixtures per release | `E-VERSION` fixture for a newer major |
+| §21 Versioning | Version dispatch, `E-VERSION`, lowest-version writing, frozen fixtures per release | `E-VERSION` fixtures for a newer major and for conflicting markers; `jxm` migration fixture |
 | §22 Conversions | MIDI export, MIDI import, MusicXML import and export, tab, chord chart, lyric sheet, Luthier, Song Deck, conversion report | Fixtures for one-bar MIDI output and export refusals |
 | §24.3 First milestone | MuseScore → MusicXML → Song Stencil → per-part MIDI → Pro Tools | Procedure in [studio-acceptance.md](studio-acceptance.md); not run |
 
@@ -75,8 +75,8 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 
 | | Codes |
 | --- | --- |
-| Have a fixture | `E-BAR-SUM`, `E-TIE-DANGLING`, `E-LYRIC-COUNT`, `E-OVERRIDE`, `E-REF` (as a cause), `E-LOCKED`, `E-CHANNELS`, `E-SELECTION`, `E-DRAFT`, `E-SCHEMA` (duplicate section events), `E-PART-MISSING`, `E-PART-UNKNOWN`, `E-BAR-COUNT`, `E-PICKUP-MISSING`, `E-HAIRPIN-OPEN`, `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-SYNTAX`, `E-FRACTION`, `E-PITCH-RANGE`, `E-VOCAB`, `E-POSITION`, `E-LEGATO-STRING`, `E-UNPLAYABLE` (no voicing for a chord symbol), `E-TAG-DUP`, `E-REPEAT-START`, `E-METER-OFFSET`, `E-VERSION` (newer major), `W-STRETCH`, `W-HARMONY`, `W-VOICE-OVERLAP`, `W-TUPLET`, `W-EMPTY-SELECTOR`, `W-EXT-UNKNOWN`, `W-RANGE` |
-| No fixture | `W-STALE-EXPORT`, which needs package (`.songstencil.zip`) support. Second triggers of codes above are also untested: `E-UNPLAYABLE` when no fingering satisfies §17.3, `E-VERSION` for conflicting `jxm` and `songstencil` markers |
+| Have a fixture | `E-BAR-SUM`, `E-TIE-DANGLING`, `E-LYRIC-COUNT`, `E-OVERRIDE`, `E-REF` (as a cause), `E-LOCKED`, `E-CHANNELS`, `E-SELECTION`, `E-DRAFT`, `E-SCHEMA` (duplicate section events), `E-PART-MISSING`, `E-PART-UNKNOWN`, `E-BAR-COUNT`, `E-PICKUP-MISSING`, `E-HAIRPIN-OPEN`, `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-SYNTAX`, `E-FRACTION`, `E-PITCH-RANGE`, `E-VOCAB`, `E-POSITION`, `E-LEGATO-STRING`, `E-UNPLAYABLE` (no voicing; no fingering), `E-TAG-DUP`, `E-REPEAT-START`, `E-METER-OFFSET`, `E-VERSION` (newer major; conflicting markers), `W-STRETCH`, `W-HARMONY`, `W-VOICE-OVERLAP`, `W-TUPLET`, `W-EMPTY-SELECTOR`, `W-EXT-UNKNOWN`, `W-RANGE` |
+| No fixture | `W-STALE-EXPORT`, which needs package (`.songstencil.zip`) support |
 
 ### 3.4 Checklist, "First working studio handoff"
 
