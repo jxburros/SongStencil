@@ -87,6 +87,7 @@ export function fretVoicings(chord: ChordSymbol, strings: Strings, family: Instr
   const minStrings = n <= 4 ? n : n === 5 ? 4 : Math.max(3, req.size);
 
   const best = new Map<number, Shape>();
+  let bestOpen: Shape | null = null;
   for (let low = 1; low <= maxFret; low++) {
     const options: (number | null)[][] = [];
     for (let s = 1; s <= n; s++) {
@@ -137,11 +138,14 @@ export function fretVoicings(chord: ChordSymbol, strings: Strings, family: Instr
     const positions = sounding.map((x) => ({ string: x.s, fret: x.f })).sort((a, b) => b.string - a.string);
     const cur = best.get(low);
     if (!cur || better(score, cur.score)) best.set(low, { positions, low, score });
+    if (sounding.some((x) => x.f === 0) && sounding.every((x) => x.f <= 4) && (!bestOpen || better(score, bestOpen.score))) bestOpen = { positions, low, score };
   }
 
-  return [...best.values()]
-    .sort((a, b) => a.low - b.low)
-    .map((sh) => ({ id: `${base}-g${sh.low}`, positions: sh.positions }));
+  // like a chord book: a chord that has an open-position shape (open strings, nothing above fret 4)
+  // is offered in that shape only; otherwise every hand position's movable shape is a candidate
+  if (bestOpen) return [{ id: `${base}-open`, positions: (bestOpen as Shape).positions }];
+  const shapes = [...best.values()].sort((a, b) => a.low - b.low);
+  return shapes.map((sh) => ({ id: `${base}-g${sh.low}`, positions: sh.positions }));
 }
 
 /**

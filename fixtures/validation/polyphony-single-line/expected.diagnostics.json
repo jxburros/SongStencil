@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-POLYPHONY",
+      "path": "intro/tpt/bar 1/@0",
+      "message": "2 notes at once; tpt (Trumpet in B♭) sounds at most 1.",
+      "stage": 6
+    }
+  ]
+}

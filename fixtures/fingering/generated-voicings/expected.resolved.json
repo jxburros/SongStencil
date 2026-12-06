@@ -1,0 +1,410 @@
+{
+  "songstencil": "0.1",
+  "partial": false,
+  "bars": [
+    {
+      "songBar": 1,
+      "instance": "verse.1",
+      "sectionBar": 1,
+      "pass": 1,
+      "meter": {
+        "sig": "4/4"
+      },
+      "key": {
+        "tonic": "C",
+        "mode": "major"
+      },
+      "tempo": {
+        "bpm": 100,
+        "unit": "1/4"
+      },
+      "chords": [
+        {
+          "at": "0",
+          "dur": "1/2",
+          "symbol": "C"
+        },
+        {
+          "at": "1/2",
+          "dur": "1/2",
+          "symbol": "Am"
+        }
+      ],
+      "parts": {
+        "uke": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "C",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 3,
+                  "auto": true
+                }
+              ],
+              "voicing": "C-open",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "Am",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "Am-open",
+              "voicingAuto": true
+            }
+          ]
+        },
+        "mando": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "C",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 3,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "C-open",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "Am",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 3,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "Am-open",
+              "voicingAuto": true
+            }
+          ]
+        },
+        "bass": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "C",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 3,
+                  "fret": 3,
+                  "auto": true
+                }
+              ],
+              "voicing": "C-root-s3f3",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "Am",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 3,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "Am-root-s3f0",
+              "voicingAuto": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "songBar": 2,
+      "instance": "verse.1",
+      "sectionBar": 2,
+      "pass": 1,
+      "meter": {
+        "sig": "4/4"
+      },
+      "key": {
+        "tonic": "C",
+        "mode": "major"
+      },
+      "tempo": {
+        "bpm": 100,
+        "unit": "1/4"
+      },
+      "chords": [
+        {
+          "at": "0",
+          "dur": "1/2",
+          "symbol": "F"
+        },
+        {
+          "at": "1/2",
+          "dur": "1/2",
+          "symbol": "G7"
+        }
+      ],
+      "parts": {
+        "uke": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "F",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 1,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "F-open",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "G7",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 1,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 2,
+                  "auto": true
+                }
+              ],
+              "voicing": "G7-open",
+              "voicingAuto": true
+            }
+          ]
+        },
+        "mando": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "F",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 3,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 3,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 1,
+                  "auto": true
+                }
+              ],
+              "voicing": "F-g1",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "G7",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 4,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 3,
+                  "fret": 0,
+                  "auto": true
+                },
+                {
+                  "string": 2,
+                  "fret": 2,
+                  "auto": true
+                },
+                {
+                  "string": 1,
+                  "fret": 1,
+                  "auto": true
+                }
+              ],
+              "voicing": "G7-open",
+              "voicingAuto": true
+            }
+          ]
+        },
+        "bass": {
+          "dynamics": "mf",
+          "events": [
+            {
+              "type": "symbol",
+              "at": "0",
+              "dur": "1/2",
+              "symbol": "F",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 2,
+                  "fret": 3,
+                  "auto": true
+                }
+              ],
+              "voicing": "F-root-s2f3",
+              "voicingAuto": true
+            },
+            {
+              "type": "symbol",
+              "at": "1/2",
+              "dur": "1/2",
+              "symbol": "G7",
+              "voice": 1,
+              "positions": [
+                {
+                  "string": 1,
+                  "fret": 0,
+                  "auto": true
+                }
+              ],
+              "voicing": "G7-root-s1f0",
+              "voicingAuto": true
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

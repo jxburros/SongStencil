@@ -155,3 +155,29 @@ test("generated files are current: schema and model vocabularies, import fixture
     assert.equal(r.status, 0, `${script} --check: ${r.stderr}`);
   }
 });
+
+test("transposing and octave instruments survive export and import at sounding pitch", () => {
+  const ids = ["brass.trumpet", "sax.alto", "brass.horn", "mandola", "mallets.glockenspiel", "strings.contrabass", "woodwinds.clarinet", "strings.viola", "piano"];
+  const song = {
+    songstencil: "0.1",
+    meta: { title: "Transpositions" },
+    global: { key: { tonic: "F", mode: "major" }, meter: { sig: "4/4" }, tempo: { bpm: 90, unit: "1/4" } },
+    parts: ids.map((instrument, i) => ({ id: `p${i + 1}`, name: instrument, instrument })),
+    sections: [{ id: "a", name: "A", bars: 1, chords: ["F:1"], parts: {} }],
+    arrangement: [{ id: "a.1", section: "a" }],
+  };
+  const lines = { "mallets.glockenspiel": "F6:1/2 A6:1/2", "strings.contrabass": "F2:1/2 C2:1/2", piano: "[F3 A3 C4 F4]:1/2 [E5 G5]:1/2", "strings.viola": "F3:1/2 C4:1/2", mandola: "F3:1/2 A3:1/2" };
+  song.parts.forEach((p) => (song.sections[0].parts[p.id] = { bars: [lines[p.instrument] ?? "F4:1/4 G4:1/4 A4:1/4 Bb4:1/4"] }));
+  assert.deepEqual(validate(song).filter((d) => d.severity === "error"), []);
+  const xml = new TextDecoder().decode(exportSong(song, { to: "musicxml", name: "x" }).files[0].bytes);
+  // the B-flat trumpet is written a major second up, in G major
+  const trumpet = xml.slice(xml.indexOf('<part id="P1">'), xml.indexOf('<part id="P2">'));
+  assert.match(trumpet, /<transpose><diatonic>-1<\/diatonic><chromatic>-2<\/chromatic><\/transpose>/);
+  assert.match(trumpet, /<fifths>1<\/fifths>/);
+  assert.match(trumpet, /<step>G<\/step><octave>4<\/octave>/);
+  const back = importMusicXml(xml).song;
+  assert.deepEqual(back.parts.map((p) => p.instrument), ids);
+  // MusicXML cannot say a TAB position was chosen by the resolver, so it comes back fixed (docs/musicxml-import.md)
+  const pitches = (bar) => bar.replace(/@s[0-9]+f[0-9]+/g, "");
+  for (const [i, p] of back.parts.entries()) assert.equal(pitches(back.sections[0].parts[p.id].bars[0]), song.sections[0].parts[song.parts[i].id].bars[0], p.instrument);
+});
