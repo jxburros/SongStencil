@@ -34,6 +34,8 @@ No versions have been released yet.
 
 Clarifications in `spec/songstencil-0.1.md` that resolve inconsistencies; companion documents updated to match.
 
+- §12.3, §15.2: any operation that changes a bar's sung-onset count in a part with lyrics needs a `lyrics` change in the same batch or override list; counts are checked after the whole list runs (`E-LYRIC-COUNT`).
+- §8.1: the JSON Schema now requires the object form of `chords` when a section declares a pickup.
 - §15.4: a lock on a section path also covers that content in every instance; a lock on an instance path covers that instance only.
 - Old (`jxm`) and new version markers with different values are rejected with `E-VERSION`; equal values read the new marker (§3, §18.3).
 - Numbers in core fields are integers; values inside `x-` fields may be any JSON number (§3.1).

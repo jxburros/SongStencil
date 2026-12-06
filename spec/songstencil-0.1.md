@@ -765,6 +765,8 @@ A second verse uses the same section and changes only its words through an overr
 
 If verse 2's melody also changes, its note override and its lyric override MUST leave syllable counts matching.
 
+The same holds for every edit. An operation that changes the number of sung onsets in a bar of a vocal part that has lyrics (for example `replace`, `insert`, `delete` or `tacet`) MUST be accompanied, in the same batch or override list, by a `lyrics` change that restores the match. Counts are checked once, after the whole batch or override list has run, so the order of the two operations does not matter; a mismatch that remains is `E-LYRIC-COUNT`. No operation invents, drops or moves syllables on its own.
+
 ### 12.4 Unsung text
 
 Text shown with lyrics but not sung ("(x2)", spoken lines) is an annotation of kind `note` on the section or instance, not a lyric. Readable lyric sheets include it; renderers ignore it.
@@ -896,7 +898,7 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 | `octave` | `by`: integer octaves | Shorthand for `transpose` by 12 × n, spelling `keep` |
 | `shift` | `by`: signed fraction | Move events in time within their bars. Events pushed past a barline are an error unless `spill: true`, which carries them into the next bar and re-validates both |
 | `scale` | `factor`: fraction > 0 | Multiply durations and offsets, measured from the start of the target (augmentation or diminution). The target MUST be whole bars and the bar count never changes: with a factor below 1 the freed time at the end is filled with rests; with a factor above 1 anything pushed past the end of the target MUST be rest and is dropped, otherwise the operation fails. A scaled note that crosses a barline is split into tied notes |
-| `insert` | `events`: music string | Insert events at the target, which MUST be a point path (§13.1), replacing an equal span of rest in that voice; error if the span is not rest |
+| `insert` | `events`: music string | Insert events at the target, which MUST be a point path (§13.1), replacing an equal span of rest in that voice; error if the span is not rest. New sung notes in a part with lyrics need a matching `lyrics` change (§12.3) |
 | `delete` | — | Replace targeted events with rests of the same duration |
 | `tacet` | — | Make the targeted part rest for the whole instance or section |
 | `lyrics` | `bars`: syllable strings; `pickup`: syllable string (optional) | Replace lyric bars for the targeted vocal part, and the pickup's lyric when `pickup` is given |
@@ -1089,7 +1091,7 @@ Validators MUST report every problem found, not just the first, each with a code
 | `E-PART-MISSING` | A section's `parts` lacks an entry for a declared part |
 | `E-PART-UNKNOWN` | A section's `parts` names a part that is not declared |
 | `E-BAR-COUNT` | A part's `bars` (counting shorthands) or the harmony track's bars do not equal the section's `bars` |
-| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string |
+| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string (for the harmony track, `chords` is not in its object form, §8.1) |
 | `E-BAR-SUM` | A voice's durations in a bar do not equal the bar length in effect (or the pickup length) |
 | `E-TIE-DANGLING` | A `tie` has no following note of the same pitch in the same voice and part |
 | `E-LYRIC-COUNT` | A lyric bar's syllables do not match that bar's sung onsets |

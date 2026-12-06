@@ -1306,7 +1306,7 @@
       "unevaluatedProperties": false
     },
     "chords": {
-      "description": "§6.4 / §8.1 harmony track using chord symbols (§9.6). Without a pickup: an array of exactly `bars` music strings (or expanded bars). With a pickup: an object `{ \"pickup\": …, \"bars\": [ … ] }`, shaped like a part entry. The section schema rejects the object form when the section declares no pickup; a pickup section whose harmony track is an array lacks a pickup string, which is E-PICKUP-MISSING (stage 5). Bar counts (E-BAR-COUNT) are stage 5.",
+      "description": "§6.4 / §8.1 harmony track using chord symbols (§9.6). Without a pickup: an array of exactly `bars` music strings (or expanded bars). With a pickup: an object `{ \"pickup\": …, \"bars\": [ … ] }`, shaped like a part entry. The section schema requires the object form when the section declares a pickup and rejects it otherwise. Bar counts (E-BAR-COUNT) are stage 5.",
       "anyOf": [
         {
           "type": "array",
@@ -1431,6 +1431,14 @@
           "chords": {
             "description": "§8.1: the object form of `chords` is used only when the section declares a pickup.",
             "type": "array"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "chords": {
+            "description": "§8.1: a section that declares a pickup uses the object form of `chords`, which carries the pickup's harmony.",
+            "type": "object"
           }
         }
       },

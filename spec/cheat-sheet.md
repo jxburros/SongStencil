@@ -203,7 +203,7 @@ E4:1/4(stac,acc)      B3:1/2(bend=0>2>0,vib)      B4:1(vib,letring)@s2f12
 | `G4:1/2(tie) G4:1/4 A4:1/4` | `so long` | 2 (tie continuation has no syllable) |
 | `G4:1/2 A4:1/4 B4:1/4` | `hel- lo _` | 3 (melisma) |
 
-When a melody override changes the number of notes, add a `lyrics` override in the same batch so the counts still match (§12.3).
+Any edit that changes a bar's sung-onset count (`replace`, `insert`, `delete`, `tacet`, ...) needs a `lyrics` change in the same batch or override list. Counts are checked after the whole list runs, so order does not matter; no operation moves syllables for you (§12.3).
 
 ---
 
