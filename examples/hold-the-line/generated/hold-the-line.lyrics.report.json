@@ -1,0 +1,41 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "lyrics",
+  "direction": "export",
+  "source": "hold-the-line.songstencil.json",
+  "songHash": "dc3d9a6256b83ecad696ddfeb2a7cf887022a4cc6df1b5334dbe1489d4057e09",
+  "outputs": [
+    "hold-the-line.lyrics.txt"
+  ],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "vox",
+      "lead",
+      "gtr"
+    ]
+  },
+  "entries": [
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing Em-open chosen from definitions for Em. (6 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing C-open chosen from definitions for C. (4 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing G-open chosen from definitions for G. (2 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing D-open chosen from definitions for D. (4 places)"
+    }
+  ]
+}

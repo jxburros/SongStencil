@@ -1,0 +1,84 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "midi",
+  "direction": "export",
+  "source": "before.songstencil.json",
+  "songHash": "dc3d9a6256b83ecad696ddfeb2a7cf887022a4cc6df1b5334dbe1489d4057e09",
+  "outputs": [
+    "before.chorus-2.partial.mid"
+  ],
+  "scope": {
+    "partial": true,
+    "parts": [
+      "vox",
+      "lead",
+      "gtr"
+    ],
+    "selection": {
+      "parts": [
+        "vox",
+        "lead",
+        "gtr"
+      ],
+      "from": {
+        "instance": "chorus.2"
+      },
+      "to": {
+        "instance": "chorus.2"
+      }
+    }
+  },
+  "entries": [
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing Em-open chosen from definitions for Em. (6 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing C-open chosen from definitions for C. (4 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing G-open chosen from definitions for G. (2 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing D-open chosen from definitions for D. (4 places)"
+    },
+    {
+      "path": "song",
+      "category": "approximated",
+      "explanation": "Tempo values are written as whole microseconds per quarter note."
+    },
+    {
+      "path": "*/vox",
+      "category": "requires-setup",
+      "explanation": "Program 52 (\"choir aahs\") is a placeholder for a voice; replace the sound or mute the track."
+    },
+    {
+      "path": "*/lead",
+      "category": "requires-setup",
+      "explanation": "Pitch bends use a range of ±12 semitones on channels 2, 3, 4, 5, 6, 7. The receiving instrument must follow that range."
+    },
+    {
+      "path": "*/lead",
+      "category": "approximated",
+      "explanation": "2 bend, vibrato or slide curves are written as pitch-bend events every 30 ticks."
+    },
+    {
+      "path": "*/lead",
+      "category": "requires-setup",
+      "explanation": "Per-string channels 2, 3, 4, 5, 6, 7: route every channel of this track to the same sound so a bend on one string does not move the others."
+    },
+    {
+      "path": "*/gtr",
+      "category": "requires-setup",
+      "explanation": "Per-string channels 8, 9, 11, 12, 13, 14: route every channel of this track to the same sound so a bend on one string does not move the others."
+    }
+  ]
+}

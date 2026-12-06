@@ -1,0 +1,51 @@
+Hold the Line (spec example) · E minor · 4/4 · 92 bpm · 10 bars
+
+bar 1   intro.1 bar 1   Em
+  vox   mf   R
+  lead  mf   R
+  gtr   mf   {Em}:1                                       strum8, Em-open
+
+bar 2   verse.1 bar 1   Em | C
+  vox   mf   R:1/4 E4:1/4 G4:1/4 A4:1/4                   Hold the line /
+  lead  mf   R
+  gtr   mp   {Em}:1/2 {C}:1/2                             strum8, Em-open, C-open
+
+bar 3   verse.1 bar 2   G | D
+  vox   mf   B4:1/2 A4:1/4 G4:1/4                         while it bends //
+  lead  mf   R
+  gtr   mp   {G}:1/2 {D}:1/2                              strum8, G-open, D-open
+
+bar 4   chorus.1 bar 1   C
+  vox   mf   G4:1/2 A4:1/2                                Let go /
+  lead  mf   R
+  gtr   f    {C}:1                                        strum8, C-open
+
+bar 5   chorus.1 bar 2   D | Em
+  vox   mf   B4:3/4 R:1/4                                 now //
+  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
+  gtr   f    {D}:1/2 {Em}:1/2                             strum8, D-open, Em-open
+
+bar 6   verse.2 bar 1   Em | C
+  vox   mf   R:1/4 E4:1/4 G4:1/4 A4:1/4                   Count the hours /   (override 0)
+  lead  mf   R
+  gtr   mp   {Em}:1/2 {C}:1/2                             strum8, Em-open, C-open
+
+bar 7   verse.2 bar 2   G | D
+  vox   mf   B4:1/2 A4:1/4 G4:1/4                         till it ends //   (override 0)
+  lead  mf   R
+  gtr   mp   {G}:1/2 {D}:1/2                              strum8, G-open, D-open
+
+bar 8   chorus.2 bar 1   C
+  vox   mf   G4:1/2 A4:1/2                                Let go /   (override 1, 2)
+  lead  mf   R
+  gtr   ff   {C}:1                                        strum8, C-open   (override 0)
+
+bar 9   chorus.2 bar 2   D | Em
+  vox   mf   B4:1/2 D5:1/4 R:1/4                          right now //   (override 1, 2)
+  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
+  gtr   ff   {D}:1/2 {Em}:1/2                             strum8, D-open, Em-open   (override 0)
+
+bar 10  outro.1 bar 1   Em   tempo → 80 (ramp) at 1/2
+  vox   mf   R
+  lead  mf   B4:1(vib,letring)@s2f12
+  gtr   p    {Em}:1                                       strum8, Em-open

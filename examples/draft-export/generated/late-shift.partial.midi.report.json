@@ -1,0 +1,60 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "midi",
+  "direction": "export",
+  "source": "late-shift.songstencil.json",
+  "songHash": "fb12cd4127c70687dff49ee7fc6e2f39520abad81112d0da53c5922cb0f79c1d",
+  "outputs": [
+    "late-shift.partial.mid"
+  ],
+  "scope": {
+    "partial": true,
+    "parts": [
+      "vox",
+      "keys"
+    ],
+    "selection": {
+      "parts": [
+        "vox",
+        "keys"
+      ],
+      "from": {
+        "instance": "verse.1"
+      },
+      "to": {
+        "instance": "chorus.1"
+      }
+    }
+  },
+  "entries": [
+    {
+      "path": "*/vox",
+      "category": "requires-setup",
+      "explanation": "Program 52 (\"choir aahs\") is a placeholder for a voice; replace the sound or mute the track."
+    }
+  ],
+  "gaps": [
+    {
+      "severity": "warning",
+      "code": "E-BAR-SUM",
+      "path": "verse/bass/bar 2",
+      "message": "Voice 1 sums to 1/2; the bar length is 1.",
+      "stage": 5
+    },
+    {
+      "severity": "warning",
+      "code": "E-BAR-SUM",
+      "path": "bridge/keys/bar 1",
+      "message": "Voice 1 sums to 1/2; the bar length is 1.",
+      "stage": 5
+    },
+    {
+      "severity": "warning",
+      "code": "E-LYRIC-COUNT",
+      "path": "bridge/lyrics/vox/bar 1",
+      "message": "Bar 1 of vox has 2 sung notes and 3 syllables.",
+      "stage": 5
+    }
+  ]
+}

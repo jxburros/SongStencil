@@ -1,0 +1,35 @@
+$ songstencil validate hold-the-line.songstencil.json
+0 errors, 0 warnings
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to midi --out generated --force
+wrote generated/hold-the-line.mid
+report: generated/hold-the-line.midi.report.json (11 entries)
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to musicxml --out generated --force
+wrote generated/hold-the-line.musicxml
+report: generated/hold-the-line.musicxml.report.json (9 entries)
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to chart --out generated --force
+wrote generated/hold-the-line.chart.txt
+report: generated/hold-the-line.chart.report.json (4 entries)
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to lyrics --out generated --force
+wrote generated/hold-the-line.lyrics.txt
+report: generated/hold-the-line.lyrics.report.json (4 entries)
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to tab --out generated --force
+wrote generated/hold-the-line.tab.txt
+report: generated/hold-the-line.tab.report.json (4 entries)
+(exit 0)
+
+$ songstencil export hold-the-line.songstencil.json --to midi --split parts --out generated/parts --force
+wrote generated/parts/hold-the-line.vox.mid
+wrote generated/parts/hold-the-line.lead.mid
+wrote generated/parts/hold-the-line.gtr.mid
+report: generated/parts/hold-the-line.midi.report.json (10 entries)
+(exit 0)

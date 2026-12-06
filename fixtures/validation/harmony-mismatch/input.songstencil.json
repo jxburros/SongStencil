@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Chord-symbol against the harmony track"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Guitar",
+      "instrument": "guitar.acoustic"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "C:1/2 G:1/2"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "{C}:1/2 {Em}:1/2"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

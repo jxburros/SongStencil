@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-UNPLAYABLE",
+      "path": "intro.1/gtr/bar 1/@0"
+    }
+  ]
+}

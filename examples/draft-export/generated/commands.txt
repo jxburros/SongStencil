@@ -1,0 +1,40 @@
+$ songstencil validate late-shift.songstencil.json
+warning E-BAR-SUM verse/bass/bar 2: Voice 1 sums to 1/2; the bar length is 1.
+warning E-BAR-SUM bridge/keys/bar 1: Voice 1 sums to 1/2; the bar length is 1.
+warning E-LYRIC-COUNT bridge/lyrics/vox/bar 1: Bar 1 of vox has 2 sung notes and 3 syllables.
+0 errors, 3 warnings
+This song is a draft: completeness issues are shown as warnings (§18.5).
+(exit 0)
+
+$ songstencil export late-shift.songstencil.json --to midi --out generated
+error E-DRAFT song: This song is a draft; a full-song export needs a complete song. Select parts and bars to export a partial preview.
+warning E-BAR-SUM verse/bass/bar 2: Voice 1 sums to 1/2; the bar length is 1.
+warning E-BAR-SUM bridge/keys/bar 1: Voice 1 sums to 1/2; the bar length is 1.
+warning E-LYRIC-COUNT bridge/lyrics/vox/bar 1: Bar 1 of vox has 2 sung notes and 3 syllables.
+1 error, 3 warnings
+(exit 4)
+
+$ songstencil export late-shift.songstencil.json --to midi --parts vox,keys --bars verse.1..chorus.1 --show-gaps --out generated --force
+Unfinished material outside the selection:
+  warning E-BAR-SUM verse/bass/bar 2: Voice 1 sums to 1/2; the bar length is 1.
+  warning E-BAR-SUM bridge/keys/bar 1: Voice 1 sums to 1/2; the bar length is 1.
+  warning E-LYRIC-COUNT bridge/lyrics/vox/bar 1: Bar 1 of vox has 2 sung notes and 3 syllables.
+wrote generated/late-shift.partial.mid
+report: generated/late-shift.partial.midi.report.json (1 entry)
+(exit 0)
+
+$ songstencil export late-shift.songstencil.json --to musicxml --parts vox,keys --bars verse.1..chorus.1 --out generated --force
+wrote generated/late-shift.partial.musicxml
+report: generated/late-shift.partial.musicxml.report.json (0 entries)
+(exit 0)
+
+$ songstencil export late-shift.songstencil.json --to chart --parts vox,keys --bars verse.1..chorus.1 --out generated --force
+wrote generated/late-shift.partial.chart.txt
+report: generated/late-shift.partial.chart.report.json (0 entries)
+(exit 0)
+
+$ songstencil export late-shift.songstencil.json --to midi --parts vox,keys --bars bridge.1 --out generated
+error E-BAR-SUM bridge/keys/bar 1: Voice 1 sums to 1/2; the bar length is 1.
+error E-LYRIC-COUNT bridge/lyrics/vox/bar 1: Bar 1 of vox has 2 sung notes and 3 syllables.
+2 errors, 0 warnings
+(exit 1)

@@ -2,7 +2,7 @@
 
 MIDI export is the deliverable a producer opens. The file has to show the song's form, name every track, and carry bends and strums in a way a DAW plays back without repair. Everything the file cannot say exactly, or that depends on how the receiving instrument is set up, goes in the conversion report.
 
-> **Status: planned.** No exporter exists. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0.** `songstencil export --to midi` follows this document; the fixtures under `fixtures/render` and `fixtures/midi` and the decoded event lists in [`examples/`](../examples/README.md) are its checks. One difference: a fermata lengthens its note but does not yet add tempo events ([spec-status.md](spec-status.md) section 4.5). Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. The file
 

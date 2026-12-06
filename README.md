@@ -2,7 +2,7 @@
 
 Song Stencil is a JSON format for writing a song once and getting every deliverable from it. One `.songstencil.json` file holds the form, harmony, notes, lyrics and performance instructions, with timing as exact fractions so a machine can prove that every bar adds up and every part covers the whole song. Tools resolve that file into what each person needs: MIDI a producer can drop into a DAW, a score and tab for players, a chord chart and lyric sheet for singers. Sections are linked rather than copied, so a fix to the chorus reaches every chorus, and every edit by a person, an app or an AI is a named operation on an addressable bar, note or tag.
 
-> **Status: specification draft, no implementation yet.** The [v0.1 specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are published here for review, with the [handoff documents](docs/README.md) that say how the first implementation will behave. The parser, CLI and exporters are not written, so nothing in the [support table](SUPPORT.md) is marked supported. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
+> **Status: specification v0.1 draft, first implementation 0.1.0.** The [specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are drafts open for review. The reference library and CLI, [`songstencil` 0.1.0](packages/core/), pass every [conformance fixture](fixtures/README.md); the [support table](SUPPORT.md) says feature by feature what works. MusicXML and MIDI import are not written yet. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
 
 ## Four bars
 
@@ -64,25 +64,31 @@ How to read it:
 - `{G}:1` asks the guitar to play a G chord for a whole bar using the part's `strum8` pattern and the `G-open` voicing. The strum timing is a render rule; it is never baked into the notes.
 - Lyric syllables line up one-to-one with sung notes: bar 1 has three notes after the rest and three syllables. `/` ends a line and `//` ends a stanza.
 
-**Score and audio.** A score image and a playable audio preview of these four bars belong here. They will be generated from this source by the reference exporters and published under `examples/first-song/` with the first public release. Until those exporters exist there is nothing honest to show, so none is included.
+**Score and audio.** Generated from this source by `songstencil export --to musicxml` and `--to midi`, rendered by MuseScore 3.2.3 and FluidSynth ([how](examples/README.md#regenerating)):
+
+![Score of Morning Light: four bars of melody with lyrics over strummed G, Em, C and D chords, with guitar tab](examples/first-song/generated/morning-light.png)
+
+[Listen to the four bars (MP3, 15 s)](examples/first-song/generated/morning-light.mp3) · [PDF](examples/first-song/generated/morning-light.pdf) · [MusicXML](examples/first-song/generated/morning-light.musicxml) · [MIDI](examples/first-song/generated/morning-light.mid) · [chord chart](examples/first-song/generated/morning-light.chart.txt) · [all files](examples/first-song/)
 
 ## Install and use
 
-> **Planned — not available yet.** The `songstencil` package has not been published. The commands below are the intended interface and will be confirmed when the CLI lands. Exit codes, file names and partial exports are in [docs/cli.md](docs/cli.md).
-
-Install:
+Requires Node.js 20 or later. Install the `songstencil` command and library:
 
 ```bash
 npm install -g songstencil
 ```
 
-Validate a song and list every error and warning with its code and path:
+Until 0.1.0 is published to npm, install it from a clone of this repository instead: `npm ci && npm run build && npm install -g ./packages/core`.
+
+Save the four bars above as `morning-light.songstencil.json` (or use [the copy in examples/](examples/first-song/morning-light.songstencil.json)).
+
+Validate it and list every error and warning with its code and path:
 
 ```bash
 songstencil validate morning-light.songstencil.json
 ```
 
-Resolve it into the unrolled, override-applied, fingered form that renderers read:
+Resolve it into the unrolled, override-applied, fingered form that renderers read, printed bar by bar:
 
 ```bash
 songstencil resolve morning-light.songstencil.json
@@ -94,7 +100,11 @@ Export it:
 songstencil export morning-light.songstencil.json --to midi
 ```
 
-What works today: you can check a file's structure against the [JSON Schema](spec/songstencil-0.1.schema.json) with any JSON Schema 2020-12 validator. That covers the schema stage only; bar sums, lyric counts, references and the other rules in §18 of the specification need the validator that is still to be written.
+`--to` also takes `musicxml`, `chart`, `lyrics` and `tab`. Each export writes a conversion report next to the output (`morning-light.midi.report.json`) listing what was inferred, approximated or needs setup in the receiving program. Exit codes, file names and partial exports are in [docs/cli.md](docs/cli.md); library usage is in the [package README](packages/core/README.md).
+
+More examples: the [complete §23 song](examples/hold-the-line/) with listening notes, an [edit that reaches both choruses](examples/final-chorus-edit/), and a [partial export from a draft](examples/draft-export/).
+
+To work on the implementation itself, see [CONTRIBUTING.md](CONTRIBUTING.md): `npm ci && npm test` runs the fixtures.
 
 ## Documentation
 
@@ -107,6 +117,8 @@ What works today: you can check a file's structure against the [JSON Schema](spe
 | [spec/voicings-0.1.json](spec/voicings-0.1.json) | Default guitar voicing table (draft) |
 | [docs/](docs/README.md) | Studio handoff documents: core, CLI, MusicXML import, guitar renderer, MIDI export, studio acceptance |
 | [fixtures/](fixtures/README.md) | Conformance fixtures: inputs and expected results |
+| [packages/core/](packages/core/README.md) | The `songstencil` library and CLI: usage |
+| [examples/](examples/README.md) | Example songs with every generated deliverable, and how to regenerate them |
 | [docs/spec-status.md](docs/spec-status.md) | Audit: what exists, what is still to build, what differs from the specification |
 | [SUPPORT.md](SUPPORT.md) | Feature-support table: parsing, validation, playback, import, export |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, fixtures, proposing a language change, compatibility policy |

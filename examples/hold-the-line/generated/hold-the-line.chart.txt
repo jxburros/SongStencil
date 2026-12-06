@@ -1,0 +1,27 @@
+{title: Hold the Line (spec example)}
+{subtitle: Music: Jeffrey X Guntly}
+{key: E minor}
+{time: 4/4}
+{tempo: 92}
+
+{comment: Intro — i}
+| Em |
+
+{comment: Verse 1 — i VI | III VII}
+[Em]Hold [C]the line
+[G]while [D]it bends
+
+{comment: Chorus 1 — VI | VII i}
+[C]Let go
+[D]now [Em]
+
+{comment: Verse 2 — i VI | III VII}
+[Em]Count [C]the hours
+[G]till [D]it ends
+
+{comment: Chorus 2 — VI | VII i}
+[C]Let go
+[D]right [Em]now
+
+{comment: Outro — i}
+| Em |

@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-EMPTY-SELECTOR",
+      "path": "*/gtr/[mod=vib]"
+    }
+  ]
+}

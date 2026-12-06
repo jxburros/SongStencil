@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-FRACTION",
+      "path": "intro/keys/bar 1"
+    }
+  ]
+}

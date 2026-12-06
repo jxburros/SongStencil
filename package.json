@@ -1,0 +1,15 @@
+{
+  "name": "songstencil-repo",
+  "private": true,
+  "workspaces": [
+    "packages/core"
+  ],
+  "scripts": {
+    "build": "npm run build -w songstencil",
+    "test": "npm test -w songstencil",
+    "fixtures": "npm run build && node --test packages/core/test/fixtures.test.mjs",
+    "examples": "node scripts/build-examples.mjs",
+    "examples:check": "node scripts/build-examples.mjs --check",
+    "verify-pack": "node scripts/verify-pack.mjs"
+  }
+}

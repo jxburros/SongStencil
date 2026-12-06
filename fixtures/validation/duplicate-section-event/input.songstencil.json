@@ -1,0 +1,71 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Two tempo changes at one position"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "events": [
+        {
+          "at": {
+            "bar": 1,
+            "offset": "1/2"
+          },
+          "tempo": {
+            "bpm": 80,
+            "unit": "1/4"
+          }
+        },
+        {
+          "at": {
+            "bar": 1,
+            "offset": "1/2"
+          },
+          "tempo": {
+            "bpm": 70,
+            "unit": "1/4"
+          }
+        }
+      ],
+      "chords": [
+        "C:1"
+      ],
+      "parts": {
+        "keys": {
+          "bars": [
+            "C4:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "tab",
+  "direction": "export",
+  "source": "morning-light.songstencil.json",
+  "songHash": "020fdca5bda627e7451759f7be026f9ad8ef255b3158b1c00014ef5f697fa8ab",
+  "outputs": [
+    "morning-light.tab.txt"
+  ],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "vox",
+      "gtr"
+    ]
+  },
+  "entries": [
+    {
+      "path": "verse.1/gtr/bar 1/@0",
+      "category": "inferred",
+      "explanation": "Voicing G-open chosen from definitions for G."
+    },
+    {
+      "path": "verse.1/gtr/bar 2/@0",
+      "category": "inferred",
+      "explanation": "Voicing Em-open chosen from definitions for Em."
+    },
+    {
+      "path": "verse.1/gtr/bar 3/@0",
+      "category": "inferred",
+      "explanation": "Voicing C-open chosen from definitions for C."
+    },
+    {
+      "path": "verse.1/gtr/bar 4/@0",
+      "category": "inferred",
+      "explanation": "Voicing D-open chosen from definitions for D."
+    }
+  ]
+}

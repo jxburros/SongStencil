@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-TUPLET",
+      "path": "intro/keys/bar 1/@0"
+    },
+    {
+      "severity": "warning",
+      "code": "W-TUPLET",
+      "path": "intro/keys/bar 1/@5/12"
+    }
+  ]
+}

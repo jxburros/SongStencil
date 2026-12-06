@@ -2,7 +2,7 @@
 
 Studio acceptance is the test that the handoff works for the person receiving it. A producer opens the exported MIDI in Pro Tools and checks four things by ear and by eye. A file that was written without errors has not passed; a file the producer could use without rebuilding anything has (§24.3).
 
-> **Status: not yet run.** There is no exporter, so there is nothing to open. This document is the procedure and the record to fill in. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: not yet run.** The MIDI exporter exists (`songstencil` 0.1.0, and [examples/hold-the-line](../examples/hold-the-line/) has the §23 files), but nobody has opened them in Pro Tools. This document is the procedure and the record to fill in. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. What is tested
 

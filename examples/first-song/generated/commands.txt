@@ -1,0 +1,28 @@
+$ songstencil validate morning-light.songstencil.json
+0 errors, 0 warnings
+(exit 0)
+
+$ songstencil export morning-light.songstencil.json --to midi --out generated --force
+wrote generated/morning-light.mid
+report: generated/morning-light.midi.report.json (7 entries)
+(exit 0)
+
+$ songstencil export morning-light.songstencil.json --to musicxml --out generated --force
+wrote generated/morning-light.musicxml
+report: generated/morning-light.musicxml.report.json (8 entries)
+(exit 0)
+
+$ songstencil export morning-light.songstencil.json --to chart --out generated --force
+wrote generated/morning-light.chart.txt
+report: generated/morning-light.chart.report.json (4 entries)
+(exit 0)
+
+$ songstencil export morning-light.songstencil.json --to lyrics --out generated --force
+wrote generated/morning-light.lyrics.txt
+report: generated/morning-light.lyrics.report.json (4 entries)
+(exit 0)
+
+$ songstencil export morning-light.songstencil.json --to tab --out generated --force
+wrote generated/morning-light.tab.txt
+report: generated/morning-light.tab.report.json (4 entries)
+(exit 0)

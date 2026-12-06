@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Chord within the span"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 90,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Guitar",
+      "instrument": "guitar.acoustic"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "F:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "[F2@s6f1 E4@s2f5]:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

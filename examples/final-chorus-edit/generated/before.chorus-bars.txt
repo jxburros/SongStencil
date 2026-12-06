@@ -1,0 +1,19 @@
+bar 4   chorus.1 bar 1   C
+  vox   mf   G4:1/2 A4:1/2                                Let go /
+  lead  mf   R
+  gtr   f    {C}:1                                        strum8, C-open
+
+bar 5   chorus.1 bar 2   D | Em
+  vox   mf   B4:3/4 R:1/4                                 now //
+  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
+  gtr   f    {D}:1/2 {Em}:1/2                             strum8, D-open, Em-open
+
+bar 8   chorus.2 bar 1   C
+  vox   mf   G4:1/2 A4:1/2                                Let go /   (override 1, 2)
+  lead  mf   R
+  gtr   ff   {C}:1                                        strum8, C-open   (override 0)
+
+bar 9   chorus.2 bar 2   D | Em
+  vox   mf   B4:1/2 D5:1/4 R:1/4                          right now //   (override 1, 2)
+  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
+  gtr   ff   {D}:1/2 {Em}:1/2                             strum8, D-open, Em-open   (override 0)

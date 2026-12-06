@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-BAR-COUNT",
+      "path": "intro/keys"
+    }
+  ]
+}

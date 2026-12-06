@@ -1,0 +1,8 @@
+{title: Morning Light}
+{key: G major}
+{time: 4/4}
+{tempo: 84}
+
+{comment: Verse — I | vi | IV | V}
+[G]Morning light [Em]on the wall
+[C]paints itself [D]gold

@@ -1,0 +1,139 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Morning Light"
+  },
+  "global": {
+    "key": {
+      "tonic": "G",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 84,
+      "unit": "1/4"
+    }
+  },
+  "definitions": {
+    "patterns": {
+      "strum8": {
+        "kind": "strum",
+        "grid": "1/8",
+        "steps": "D - D U - U D U",
+        "spread": "1/128",
+        "accent": [
+          1
+        ]
+      }
+    },
+    "voicings": {
+      "C-open": {
+        "chord": "C",
+        "positions": [
+          "s5f3",
+          "s4f2",
+          "s3f0",
+          "s2f1",
+          "s1f0"
+        ]
+      },
+      "D-open": {
+        "chord": "D",
+        "positions": [
+          "s4f0",
+          "s3f2",
+          "s2f3",
+          "s1f2"
+        ]
+      },
+      "Em-open": {
+        "chord": "Em",
+        "positions": [
+          "s6f0",
+          "s5f2",
+          "s4f2",
+          "s3f0",
+          "s2f0",
+          "s1f0"
+        ]
+      },
+      "G-open": {
+        "chord": "G",
+        "positions": [
+          "s6f3",
+          "s5f2",
+          "s4f0",
+          "s3f0",
+          "s2f0",
+          "s1f3"
+        ]
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "vox",
+      "name": "Vocals",
+      "instrument": "voice.lead",
+      "role": "vocal-lead"
+    },
+    {
+      "id": "gtr",
+      "name": "Acoustic",
+      "instrument": "guitar.acoustic",
+      "role": "rhythm",
+      "render": {
+        "pattern": "strum8"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "verse",
+      "name": "Verse",
+      "bars": 4,
+      "chords": [
+        "G:1",
+        "Em:1",
+        "C:1",
+        "D:1"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "R:1/4 D4:1/4 G4:1/4 B4:1/4",
+            "B4:1/2 A4:1/4 G4:1/4",
+            "E4:1/4 G4:1/4 G4:1/2",
+            "A4:3/4 R:1/4"
+          ]
+        },
+        "gtr": {
+          "bars": [
+            "{G}:1",
+            "{Em}:1",
+            "{C}:1",
+            "{D}:1"
+          ]
+        }
+      },
+      "lyrics": {
+        "vox": {
+          "bars": [
+            "Morn- ing light",
+            "on the wall /",
+            "paints it- self",
+            "gold //"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "verse.1",
+      "section": "verse"
+    }
+  ]
+}
