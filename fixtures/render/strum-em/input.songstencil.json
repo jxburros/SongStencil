@@ -1,0 +1,80 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Render: strum8 on E minor"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "definitions": {
+    "patterns": {
+      "strum8": {
+        "kind": "strum",
+        "grid": "1/8",
+        "steps": "D - D U - U D U",
+        "spread": "1/128",
+        "accent": [
+          1
+        ]
+      }
+    },
+    "voicings": {
+      "Em-open": {
+        "chord": "Em",
+        "positions": [
+          "s6f0",
+          "s5f2",
+          "s4f2",
+          "s3f0",
+          "s2f0",
+          "s1f0"
+        ]
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Acoustic",
+      "instrument": "guitar.acoustic",
+      "role": "rhythm",
+      "render": {
+        "pattern": "strum8",
+        "voicing": "Em-open"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "Em:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "{Em}:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

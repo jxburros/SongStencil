@@ -81,9 +81,12 @@ The format, the comparison rules and the list of fixtures are in [`fixtures/READ
 fixtures/<area>/<name>/
   input.songstencil.json
   input.batch.json              # operation fixtures only (§15.3)
+  input.export.json             # export fixtures only
+  input.selection.json          # partial selections (§18.5)
   expected.canonical.json       # canonical form (§19)
   expected.diagnostics.json     # validation errors and warnings (§18)
   expected.batch-result.json    # operation fixtures only
+  expected.export.json          # export fixtures only
   expected.resolved.json        # resolved song
   expected.midi-events.json     # decoded MIDI event list (§22.1)
 ```

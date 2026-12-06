@@ -218,7 +218,7 @@ Any object at any level MAY also carry `x-<vendor>` keys (§20).
 }
 ```
 
-`key`, `meter` and `tempo` are required; `dynamics` defaults to `mf`. These are the values in effect at the first bar of the first instance. Sections may change them (§5.4, §6.1).
+`key`, `meter` and `tempo` are required; `dynamics` defaults to `mf`. These are the values in effect at the first bar of the first instance. Sections may change them (§5.4, §6.2).
 
 ### 4.3 `annotations`, `locks`, `provenance`
 
@@ -662,6 +662,34 @@ Anywhere a music string is allowed, a writer MAY instead put an object `{ "event
 
 Tools that need a performance-ready model produce the **resolved form**: the unrolled song (§8.4) with every inherited default applied, every override executed, every chord-symbol event expanded into its fingered notes, and every event annotated with its song position. The resolved form is a JSON output of tools, never a source file, and is the model handed to renderers and AI context builders (§22.6).
 
+Layout:
+
+```json
+{
+  "songstencil": "0.1",
+  "songHash": "…",
+  "partial": false,
+  "bars": [
+    {
+      "songBar": 9, "instance": "chorus.2", "sectionBar": 2, "pass": 1,
+      "meter": { "sig": "4/4" }, "key": { "tonic": "E", "mode": "minor" },
+      "tempo": { "bpm": 92, "unit": "1/4" },
+      "chords": [ { "at": "0", "dur": "1/2", "symbol": "D" }, { "at": "1/2", "dur": "1/2", "symbol": "Em" } ],
+      "parts": {
+        "vox": { "dynamics": "mf", "events": [ ] }
+      }
+    }
+  ]
+}
+```
+
+- `bars` lists every bar of the unrolled song in order. `songBar`, `instance` and `sectionBar` locate it; `pass` counts from 1 within an instance's `repeat`. A pickup bar has `sectionBar` 0 and `"partial": true`.
+- `meter`, `key` and `tempo` are the values in effect at the bar's start. Changes inside the bar are listed in an `events` array on the bar, shaped as in §8.2.
+- `parts` has an entry for every part, or for every selected part in a partial resolve (§18.5). Each entry gives the `dynamics` in effect at the bar's start, any cascaded render keys that apply (`pattern`, `voicing`, and the rest of §16), and the bar's `events` in expanded form (§10.2).
+- Nothing is left to defaults: every event states its `voice`, and every position states `auto`. Tags are qualified by instance (`hook-peak@chorus.2`, §13.2).
+- When fingering has been resolved (§17.2), notes carry their `position`, chords their `positions`, and each chord-symbol event carries `voicing` (the id used) and `positions`. Values the resolver chose have `"auto": true`; a chord-symbol event whose voicing was chosen by §16.5 steps 3 or 4 has `"voicingAuto": true`.
+- The top-level `partial` is `true` for a partial resolve, which also carries `selection` (§18.5).
+
 ## 11. Vocabularies
 
 Every modifier name comes from a closed list in this section or from a custom definition in the file; an unknown name is an error, never free text.
@@ -972,6 +1000,10 @@ Render settings are keys of a `render` object (part level, §7.1) or of section-
 - `spread` is the time between adjacent strings in a strum (fraction of a whole note; the renderer converts at the tempo in effect). Down strums play low → high strings, up strums high → low. `d`/`u` strum only the top four strings at velocity × 0.7. `X` plays all strings as dead notes, 1/64 long.
 - `accent` lists 1-based steps played at velocity +12.
 - Pick patterns pluck single strings of the voicing; `B` is the voicing's lowest note.
+- The first string of a stroke sounds exactly on its grid step; each later string sounds `spread` after the one before it.
+- A string sounds until it is struck again, a `.` step stops it, or the chord-symbol event ends, whichever comes first. The gate of §16.3 does not apply to pattern strokes.
+- The "top four strings" of `d` and `u` are the four highest-pitched strings the voicing uses.
+- A pick step that names a string the voicing does not use plays nothing, like `-`, and the conversion report lists it as `omitted` (§22).
 - Spec defaults: `strum4` (`D D D D` on 1/4) for strummed parts, `block` (all notes together, held) for keyboard parts.
 
 ### 16.5 Voicings
@@ -1021,9 +1053,21 @@ Every random value is drawn from a deterministic generator: SplitMix64 seeded wi
 
 `render.keyswitch` is an object mapping a technique name (`pm`, `dead`, `harm`) to a MIDI note number (integer 0–127). When set, the exporter sounds that note on the part's channel immediately before each affected event and lists it in the conversion report as `requires-setup` (§22). It is absent by default.
 
+**Pitch-bend curves.** `bend`, `vib` and `slide` are written as MIDI pitch-bend events by these rules, so two implementations produce the same events:
+
+- The pitch-bend range is set to 12 semitones (registered parameter 0: controllers 101 = 0, 100 = 0, 6 = 12, 38 = 0) at the start of the file on every channel that carries a pitch-bend event.
+- A deviation of *x* semitones is the 14-bit value 8192 + round(*x* × 8192 ÷ 12), rounded half up and limited to 0–16383. Two semitones up is 9557.
+- A bend's points are spaced evenly over the note's sounding length (after the gate of §16.3) and joined by straight lines. A single value holds for the whole note.
+- One event is written at the note's onset, one every 1/128 note (30 ticks) after the onset while the note sounds, and one at the note's end. An event whose value equals the previous one on that channel is left out, except the event at the onset.
+- The channel is returned to 8192 immediately before the next note-on on that channel and at the end of the song, unless it is already there.
+
 ### 16.9 MIDI channel modes
 
 `render.midi.channelMode` is `single` (one channel per part, default for non-stringed parts) or `per-string` (one channel per string, so bends on one string do not bend the others; default for guitars and basses whose notes have positions). Per-string mode uses consecutive channels from `render.midi.channel` (default: the next free channels, skipping 10). Channels are numbered 1–16.
+
+In `per-string` mode a part takes one channel for every string of its instrument, whether or not the song uses that string. The part's first channel carries string 1, the next string 2, and so on.
+
+A file has 15 channels for pitched parts. If the parts of one MIDI file need more, the export fails with `E-CHANNELS` at the first part that does not fit and writes nothing. An exporter MUST NOT put two strings of a `per-string` part on one channel to make room. Each file of a per-part export (§22.1) numbers its channels from 1, so there the limit applies to one part at a time.
 
 ## 17. Guitar fingering resolution
 
@@ -1061,13 +1105,21 @@ Optional preview profiles may use the following musical preferences:
 4. Lower frets over higher when cost ties.
 5. Ties broken by lower string number, then lower fret, for determinism.
 
-Reference exports MUST use the default profile published with the spec version. For each instance and part, order onsets by time, then voice, then chord-member order. Among assignments satisfying §17.3, minimize total absolute movement of the lowest fretted position between consecutive onsets that have fretted notes. Next minimize the sum of fret numbers, then choose the lexicographically smallest sequence of (string number, fret) pairs in event order. Include fixed notes in the calculation. All-open onsets carry the preceding hand position. Applying the same profile to a selection uses the full instance context needed to reproduce its fingering.
+Reference exports MUST use the default profile published with the spec version. For each instance and part, order onsets by time, then voice, then chord-member order. Among assignments satisfying §17.3, minimize total hand movement: the absolute change in the lowest fretted position between consecutive onsets that have fretted notes, plus the lowest fretted position of the first such onset (the hand starts each instance at the nut, so low positions are preferred when nothing pulls the hand higher). Next minimize the sum of fret numbers, then choose the lexicographically smallest sequence of (string number, fret) pairs in event order. Include fixed notes in the calculation. All-open onsets carry the preceding hand position. Applying the same profile to a selection uses the full instance context needed to reproduce its fingering.
 
 The qualitative preferences above guide alternative preview profiles. An alternative MUST identify itself in the report. Commit a preferred result to fixed positions or explicit voicings for portable playback. Conformance fixtures include an equal-cost tie and a held note that occupies a string.
 
 ### 17.5 Chord symbols
 
 A chord-symbol event resolves to a voicing (§16.5). For reference output, consult the versioned default voicing table for the instrument tuning, capo and chord. Evaluate playable entries with the required tones and bass using §17.4; if position sequences tie, use the lexicographically first voicing ID. If the table has no playable match, request an explicit voicing (`E-UNPLAYABLE`). Generated references live in the resolved model. An explicit commit persists the chosen positions in a named definition and binds the selected event to it.
+
+The default voicing table for this version is `voicings-0.1.json`, published with this spec. Each of its tables names the instruments and tuning it serves and lists voicings shaped as in §16.5. Rules:
+
+- An entry's sounding pitch classes are the chord's tones (§6.3), plus the bass of a slash chord, and nothing else. The perfect fifth MAY be left out of a chord of four or more tones; no other tone may.
+- An entry's lowest note is the root, or the bass of a slash chord.
+- An entry matches a chord-symbol event when the root, quality and bass agree by pitch class (`F#m` matches an entry spelled `Gbm`). With a capo, the event's chord is first moved down by the capo's number of semitones, because positions are relative to the capo (§7.3).
+- An entry is playable on a part when the part's instrument and tuning are the table's and every fret plus the capo is within the part's `frets`.
+- A committed table voicing is copied into `definitions.voicings` under its table id, so the song no longer depends on the table.
 
 ## 18. Validation
 
@@ -1117,6 +1169,9 @@ Validators MUST report every problem found, not just the first, each with a code
 | `E-OVERRIDE` | An override fails or leaves its instance invalid; reported with its zero-based index and the underlying code as its cause (§14.2) |
 | `E-LOCKED` | An operation targets a locked path |
 | `E-METER-OFFSET` | A meter change not at offset 0 |
+| `E-CHANNELS` | A MIDI export needs more channels than one file has (§16.9). Raised by the exporter, not by validation |
+| `E-SELECTION` | A partial selection is malformed, names an unknown part or instance, or its boundary cuts a tie, ramp, hairpin or technique (§18.5). Reported at the cut element, with the range that would include it in `hint` |
+| `E-DRAFT` | A full-song export of a draft was requested (§18.5). Reported at `song`, followed by the outstanding completeness issues |
 | `E-VERSION` | Major version newer than the reader supports, or conflicting old and new version markers (§3) |
 
 ### 18.4 Warnings
@@ -1134,11 +1189,46 @@ Validators MUST report every problem found, not just the first, each with a code
 
 ### 18.5 Drafts
 
-With `meta.draft: true`, editors may save incomplete material and display completeness issues as warnings. A normal full-song export MUST refuse a draft and list outstanding issues.
+With `meta.draft: true`, editors may save incomplete material and display completeness issues as warnings. A normal full-song export MUST refuse a draft with `E-DRAFT` and list outstanding issues.
 
-For a partial preview or export the caller MUST explicitly select named parts and instance bars. Resolve inherited tempo, meter, key, dynamics, overrides, harmony, tuning and any other dependencies needed for those bars before rendering. Validate this selection with normal error severity, including complete bars, aligned lyrics and referenced material. If a boundary cuts a tie, ramp or technique whose performance cannot be reconstructed, reject the selection with the affected path and suggest the needed range. An invalid global setting or unresolved dependency blocks output even if its source is outside the selection. Unrelated unfinished parts or later bars do not block it.
+For a partial preview or export the caller MUST explicitly select named parts and instance bars. Resolve inherited tempo, meter, key, dynamics, overrides, harmony, tuning and any other dependencies needed for those bars before rendering. Validate this selection with normal error severity, including complete bars, aligned lyrics and referenced material. If a boundary cuts a tie, ramp or technique whose performance cannot be reconstructed, reject the selection with `E-SELECTION` at the affected path and suggest the needed range in the diagnostic's `hint`. An invalid global setting or unresolved dependency blocks output even if its source is outside the selection. Unrelated unfinished parts or later bars do not block it.
 
 Mark the report `partial: true`, include the source ranges, and label the artifact as partial in its filename or visible title. The operation leaves the source and draft flag intact.
+
+A selection is an object naming the parts and one contiguous run of bars in arrangement order:
+
+```json
+{ "parts": ["vox", "gtr"], "from": { "instance": "verse.2", "bar": 2 }, "to": { "instance": "chorus.2", "bar": 1 } }
+```
+
+`parts` lists part ids, at least one; selectors are not allowed. `from` and `to` are optional: without `from` the run starts at the first bar of the song, without `to` it ends at the last. `bar` is a section bar number, or `0` for the pickup; when it is absent, `from` means the instance's first bar (its pickup, if it has one) and `to` its last. An instance with `repeat` greater than 1 is selected with all its passes. `to` MUST NOT come before `from`.
+
+### 18.6 Diagnostic objects
+
+Each error or warning is an object:
+
+```json
+{ "severity": "error", "code": "E-OVERRIDE", "path": "chorus.2", "index": 1,
+  "message": "Override 1 leaves bar 2 of vox with 2 sung notes and 1 syllable.",
+  "cause": { "code": "E-LYRIC-COUNT", "path": "chorus.2/lyrics/vox/bar 2" } }
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `severity` | yes | `error` or `warning` |
+| `code` | yes | A code from §18.2–§18.4 |
+| `path` | yes | The narrowest path (§13.1) that names the problem; `song` when none is narrower |
+| `message` | yes | One sentence for a person. Its wording is not part of conformance |
+| `index` | when it applies | Zero-based index of the override (§14.2) or of the batch operation (§15.3) |
+| `cause` | `E-OVERRIDE` only | The underlying `code` and `path` |
+| `hint` | no | A suggested fix, such as the range for `E-SELECTION` |
+| `stage` | no | Validation stage 1–6 (§18.1) |
+
+- A bar problem (`E-BAR-SUM`, `E-REPEAT-START`, a grammar error in a music string) is reported at the part bar (`intro/keys/bar 1`), with `/v<n>` for a voice other than 1. An event problem is reported at the event's point (`intro/keys/bar 1/@1/2`). A lyric problem is reported at the lyric bar (`verse/lyrics/vox/bar 1`), a harmony problem at the `chords` bar, a whole-part problem (`E-PART-MISSING`, `E-BAR-COUNT`, `E-PICKUP-MISSING`) at `<section>/<part>`.
+- A problem that concerns a part across the whole song, such as `E-CHANNELS`, is reported at `*/<part>`.
+- A problem in a section definition is reported once, at the definition path, and is not repeated for instances that inherit that content unchanged. A problem that exists only in an instance after its overrides is `E-OVERRIDE` (§14.2).
+- A batch failure is reported at the failing operation's target with its `index`.
+- Diagnostics are returned ordered by stage, then by position in the file. A string that fails stage 3 is not examined by later stages; everything else still is.
 
 ## 19. Canonical form
 
@@ -1250,14 +1340,41 @@ Imports and edit batches enter as a song file; only a validated, resolved song r
 
 **Conversion report.** Every conversion returns a report alongside the output. Include the format, scope, resolver profile when used, and a list of entries with a source path, category and explanation. Categories are `inferred`, `approximated`, `omitted` and `requires-setup`. An empty list means the converter found no exceptions for the requested output. Report inferred fingerings, rounded MIDI events, inferred tuplet groupings, unsupported imported marks and any keyswitch or instrument setup needed to hear a technique. Group repeated issues by path range. A fatal validation error produces diagnostics instead of a successful delivery.
 
+```json
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "midi", "direction": "export",
+  "source": "hold-the-line.songstencil.json", "songHash": "…",
+  "outputs": ["hold-the-line.mid"],
+  "scope": { "partial": false, "parts": ["vox", "lead", "gtr"] },
+  "resolverProfile": "default-0.1",
+  "entries": [
+    { "path": "*/lead", "category": "requires-setup", "explanation": "…" }
+  ]
+}
+```
+
+`direction` is `export` or `import`. `scope.parts` lists the parts covered; a partial conversion has `"partial": true` and `selection`, the selection object of §18.5. `resolverProfile` is present only when the fingering resolver ran; the reference profile is named `default-0.1`. A converter MAY add a `summary` object of counts and, when asked to show unrelated unfinished material, a `gaps` array. The wording of `explanation` is not part of conformance.
+
 ### 22.1 MIDI export
 
-- Standard MIDI File, **Type 1**, **960 PPQ**. Ticks = fraction × 4 × 960 (a quarter note = 960). Fractions that do not land on a whole tick are rounded to the nearest tick, half up; this is the only rounding in Song Stencil.
+- Standard MIDI File, **Type 1**, **960 PPQ**. Ticks = fraction × 4 × 960 (a quarter note = 960). Fractions that do not land on a whole tick are rounded to the nearest tick, half up. This and the tempo value below are the only roundings in Song Stencil.
 - Track 0: tempo map (from tempo events and ramps; ramps written as one tempo event per 1/16 note), time signatures, key signatures, and a **marker per instance** (`Verse 2`), so a DAW shows the song form.
 - One track per part, named with the part `name`. Stringed parts in `per-string` mode use one channel per string (§16.9) on the same track. Drums use channel 10 with the GM map below.
 - Program changes from the instrument's GM program (guitar.acoustic 25, guitar.electric 27 clean, guitar.nylon 24, bass.electric 33, piano 0, organ 16, strings.violin 40, voice.\* 52 choir "aah" as a placeholder) unless `render.midi.program` sets one. Program numbers are 0–127, counted from 0 as in the MIDI program-change message.
 - Export options: `split: "parts"` writes one file per part (each with the tempo map and markers) for DAW drag-and-drop; `feel: false` renders written timing only (no swing or humanize) for editing.
 - GM drum notes: kick 36, kick.2 35, snare 38, snare.rim 37, snare.ghost 38 (velocity × 0.4), stick 37, clap 39, hh.closed 42, hh.pedal 44, hh.open 46, tom.high 50, tom.mid 47, tom.low 45, tom.floor 41, crash 49, crash.2 57, ride 51, ride.bell 53, china 52, splash 55, tamb 54, cowbell 56, shaker 70.
+- Track 0's name is `meta.title`; a partial export adds ` (partial)`.
+- Marker text is the section `name`, followed by a space and the instance number when the section appears more than once in the arrangement. An instance has one marker, at its first bar (its pickup, if it has one) of its first pass.
+- A tempo is written as whole microseconds per quarter note, 60 000 000 ÷ (bpm × unit × 4), rounded half up. A `fermata` is written as tempo events that stretch the held time.
+- Key signatures: `minor` and the modes use the signature of their relative major, with the minor flag set for `minor`, `aeolian`, `harmonic-minor` and `melodic-minor`; `mode: none` writes C major.
+- A part that is `tacet` for the whole song still has its named track. Every track ends at the end of the song.
+- Each channel a part uses gets its program change at the start of the file. Pitch-bend range and curves follow §16.8.
+- Notes end with a note-off message of velocity 0.
+- Events at the same tick are written in this order: meta events (tempo, time signature, key signature, marker), note-offs, controllers, program changes, pitch bends, note-ons; within one kind by channel, then by note number, with the four pitch-bend-range controllers kept in the order of §16.8. A track ends with an end-of-track event at the end of the song. With the rules above this makes the file byte-identical across implementations.
+- Each file of a `split: "parts"` export covers the whole song length, carries the full track 0 and numbers its channels from 1 (§16.9).
+- The report (§22) lists as `approximated` every tick rounding (grouped, with the largest error), each tempo ramp, tempo-value rounding (once per file), each fermata, a strum spread that rounds to 0 ticks and each pitch-bend curve; and as `requires-setup` the pitch-bend range, per-string channel routing, keyswitches and placeholder programs.
 
 ### 22.2 MIDI import
 
@@ -1285,6 +1402,8 @@ MusicXML is the bridge from MuseScore (File → Export → MusicXML; no terminal
 | `<forward>`, `<backup>` | voice offsets |
 
 Import rules: repeats and jumps are unrolled, then identical stretches between rehearsal marks become one section with several instances. Bars with fewer notes than the meter (common in sloppy exports) are padded with rests and flagged as warnings. Anything that does not map lands in `x-musicxml` so a round trip can restore it.
+
+A supplied `<string>`/`<fret>` becomes a fixed position and is never changed or dropped by the importer. A note without one stays without one: import does not run the fingering resolver (§17.2). A supplied position that does not produce its pitch is kept as written, so the imported song fails with `E-POSITION` and is saved as a draft. A bar with more notes than the meter is not truncated: it fails with `E-BAR-SUM` and the import is a draft. When the file gives no tempo, 120 is used; a bar with no `<harmony>` gets `N.C.`. Every such guess is reported as `inferred`, every element kept only in `x-musicxml` as `omitted`, and guessed values carry `provenance` `author: "import:musicxml"`.
 
 Export writes written pitch (adding transposition), tuplets from non-power-of-two fractions, tab staves for parts with positions, and lyrics. Render-only data (swing, humanize, patterns) is not exported; chord-symbol events export as their fingered voicing with slash notation optional.
 
@@ -1462,7 +1581,7 @@ These are the decisions still open in v0.1 and the order to build it in; each op
 ### 24.1 Open questions
 
 - [x] **Name.** Song Stencil; use `songstencil` for the CLI, schema key and filenames.
-- [ ] **Reference voicings.** Publish the versioned default voicing table and §17.4 tie-break fixtures before claiming conforming automatic fingering.
+- [ ] **Reference voicings.** A draft table (`voicings-0.1.json`, §17.5) and the §17.4 tie-break fixtures are published. Have a guitarist review both, and run the fixtures against an implementation, before claiming conforming automatic fingering.
 - [ ] **Pass-specific repeats.** `repeat: 2` plays identical passes. Do first/second endings deserve a lighter syntax than separate instances?
 - [ ] **Mid-song tuning or capo changes.** v0.1 requires a separate part. Is that acceptable for songs that retune between sections?
 - [ ] **Song-absolute editing.** `song/bar 33` paths are read-only. Should editing through them be allowed, resolving to the right instance automatically?

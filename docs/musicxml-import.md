@@ -2,7 +2,7 @@
 
 MusicXML is how a part written in MuseScore gets into Song Stencil (§22.3): export MusicXML from MuseScore, import it, and the result is a song file with the same notes, the same string and fret positions and the same techniques. This document says what the importer must preserve, what it must report, and what the fixture that proves it has to contain.
 
-> **Status: planned.** No importer exists, and the MuseScore fixture is not checked in yet: it has to be exported from MuseScore by a person, and a hand-written stand-in would not test what MuseScore really writes. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: planned.** No importer exists, and the MuseScore fixture is not checked in: it has to be exported from MuseScore by a person. MuseScore could not be installed in the environment these documents were written in, and a hand-written stand-in would not test what MuseScore really writes. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. The command
 
@@ -126,11 +126,11 @@ Requirements:
 
 A second, small fixture covers the failure side: the same file with one `<fret>` edited so it no longer matches its pitch. Expected: the position is kept as written, the song is a draft, and validation reports `E-POSITION` at that note.
 
-## 5. Decisions this document makes
+## 5. What the specification fixes and what is left open
 
-- The importer does not run the fingering resolver.
-- A supplied position that contradicts its pitch is kept and reported, never corrected.
-- Tempo 120 when the file gives none, and `N.C.` for bars with no harmony. Both are reported as `inferred`.
-- `import:musicxml` as the provenance author for importer guesses. §4.3 allows `import:<format>` and names only `import:midi`.
-- The `summary` object in the report.
-- An overfull bar makes a draft and is not truncated. §22.3 covers only underfull bars.
+Specified in §22.3: supplied positions are fixed and never changed; import does not run the fingering resolver; a position that contradicts its pitch is kept and makes a draft; an overfull bar makes a draft; tempo 120 and `N.C.` as reported defaults; `import:musicxml` as the provenance author. The report's optional `summary` object is in §22.
+
+Still open:
+
+- **The fixture itself.** Section 4 says how to make it. Until a real export is checked in, the mapping of palm mute, let ring and vibrato in section 2 is unverified, and the checklist item stays open.
+- **How sections are found** when a score has repeats and no rehearsal marks. §22.3 gives the principle (unroll, then merge identical stretches) and no tie-break for where a stretch starts.

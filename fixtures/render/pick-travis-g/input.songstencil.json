@@ -1,0 +1,76 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Render: Travis pick on G"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "definitions": {
+    "patterns": {
+      "pick-travis": {
+        "kind": "pick",
+        "grid": "1/8",
+        "steps": "B 3 B 2 B 3 B 1"
+      }
+    },
+    "voicings": {
+      "G-open": {
+        "chord": "G",
+        "positions": [
+          "s6f3",
+          "s5f2",
+          "s4f0",
+          "s3f0",
+          "s2f0",
+          "s1f3"
+        ]
+      }
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Acoustic",
+      "instrument": "guitar.acoustic",
+      "role": "rhythm",
+      "render": {
+        "pattern": "pick-travis",
+        "voicing": "G-open"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "G:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "{G}:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

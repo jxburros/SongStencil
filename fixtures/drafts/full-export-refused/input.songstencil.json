@@ -1,0 +1,88 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Draft with an unfinished bridge",
+    "draft": true
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "vox",
+      "name": "Vocals",
+      "instrument": "voice.lead",
+      "role": "vocal-lead"
+    },
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano"
+    }
+  ],
+  "sections": [
+    {
+      "id": "chorus",
+      "name": "Chorus",
+      "bars": 2,
+      "chords": [
+        "C:1",
+        "D:1/2 Em:1/2"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "G4:1/2 A4:1/2(tie)",
+            "A4:1/4 R:3/4"
+          ]
+        },
+        "keys": {
+          "bars": [
+            "[C3 E3 G3]:1",
+            "[D3 F#3 A3]:1/2 [E3 G3 B3]:1/2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Bridge",
+      "bars": 1,
+      "chords": [
+        "Am:1"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "R"
+          ]
+        },
+        "keys": {
+          "bars": [
+            "[A2 C3 E3]:1/4"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "chorus.1",
+      "section": "chorus"
+    },
+    {
+      "id": "bridge.1",
+      "section": "bridge"
+    }
+  ]
+}

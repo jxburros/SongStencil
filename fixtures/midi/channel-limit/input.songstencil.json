@@ -1,0 +1,80 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Channel limit: a voice and three per-string guitars"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "vox",
+      "name": "Vocals",
+      "instrument": "voice.lead",
+      "role": "vocal-lead"
+    },
+    {
+      "id": "gtr1",
+      "name": "Guitar 1",
+      "instrument": "guitar.electric"
+    },
+    {
+      "id": "gtr2",
+      "name": "Guitar 2",
+      "instrument": "guitar.electric"
+    },
+    {
+      "id": "gtr3",
+      "name": "Guitar 3",
+      "instrument": "guitar.electric"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "Em:1"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "E4:1"
+          ]
+        },
+        "gtr1": {
+          "bars": [
+            "E4:1@s1f0"
+          ]
+        },
+        "gtr2": {
+          "bars": [
+            "B3:1@s2f0"
+          ]
+        },
+        "gtr3": {
+          "bars": [
+            "G3:1@s3f0"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

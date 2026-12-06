@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "ppq": 960,
+  "tracks": [
+    { "name": "Render: Travis pick on G", "events": [
+      {"tick": 0, "type": "tempo", "bpm": "92", "microsecondsPerQuarter": 652174},
+      {"tick": 0, "type": "timeSignature", "sig": "4/4"},
+      {"tick": 0, "type": "keySignature", "sharps": 1, "minor": true},
+      {"tick": 0, "type": "marker", "text": "Intro"},
+      {"tick": 3840, "type": "endOfTrack"}
+    ] },
+    { "name": "Acoustic", "events": [
+      {"tick": 0, "type": "program", "channel": 1, "program": 25},
+      {"tick": 0, "type": "program", "channel": 2, "program": 25},
+      {"tick": 0, "type": "program", "channel": 3, "program": 25},
+      {"tick": 0, "type": "program", "channel": 4, "program": 25},
+      {"tick": 0, "type": "program", "channel": 5, "program": 25},
+      {"tick": 0, "type": "program", "channel": 6, "program": 25},
+      {"tick": 0, "type": "noteOn", "channel": 6, "note": 43, "velocity": 80},
+      {"tick": 480, "type": "noteOn", "channel": 3, "note": 55, "velocity": 80},
+      {"tick": 960, "type": "noteOff", "channel": 6, "note": 43},
+      {"tick": 960, "type": "noteOn", "channel": 6, "note": 43, "velocity": 80},
+      {"tick": 1440, "type": "noteOn", "channel": 2, "note": 59, "velocity": 80},
+      {"tick": 1920, "type": "noteOff", "channel": 6, "note": 43},
+      {"tick": 1920, "type": "noteOn", "channel": 6, "note": 43, "velocity": 80},
+      {"tick": 2400, "type": "noteOff", "channel": 3, "note": 55},
+      {"tick": 2400, "type": "noteOn", "channel": 3, "note": 55, "velocity": 80},
+      {"tick": 2880, "type": "noteOff", "channel": 6, "note": 43},
+      {"tick": 2880, "type": "noteOn", "channel": 6, "note": 43, "velocity": 80},
+      {"tick": 3360, "type": "noteOn", "channel": 1, "note": 67, "velocity": 80},
+      {"tick": 3840, "type": "noteOff", "channel": 1, "note": 67},
+      {"tick": 3840, "type": "noteOff", "channel": 2, "note": 59},
+      {"tick": 3840, "type": "noteOff", "channel": 3, "note": 55},
+      {"tick": 3840, "type": "noteOff", "channel": 6, "note": 43},
+      {"tick": 3840, "type": "endOfTrack"}
+    ] }
+  ]
+}

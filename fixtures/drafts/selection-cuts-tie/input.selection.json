@@ -1,0 +1,13 @@
+{
+  "parts": [
+    "vox"
+  ],
+  "from": {
+    "instance": "chorus.1",
+    "bar": 1
+  },
+  "to": {
+    "instance": "chorus.1",
+    "bar": 1
+  }
+}

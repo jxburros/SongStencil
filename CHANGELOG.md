@@ -25,13 +25,28 @@ No versions have been released yet.
 - `CONTRIBUTING.md` and this changelog.
 - Repository checklist (`Song-Stencil-Repo-Checklist.md`).
 - Studio handoff documents in `docs/`: contracts for the shared core, the CLI (exit codes, file naming, partial-selection syntax, conversion report), MusicXML import, the reference guitar renderer and MIDI export, plus the studio acceptance procedure and record. Each lists the decisions it makes beyond the specification.
-- Draft default guitar voicing table, `spec/voicings-0.1.json`: 267 shapes for six-string guitar in standard tuning (§17.5).
-- Conformance fixtures in `fixtures/`: 10 inputs with hand-derived expected results, covering incomplete bars, lyric counts, ties across bars, dangling overrides and locked edits. Not yet run by any implementation.
+- Draft default guitar voicing table, `spec/voicings-0.1.json`: 279 shapes for six-string guitar in standard tuning (§17.5).
+- Conformance fixtures in `fixtures/`: 22 inputs with hand-derived expected results, covering incomplete bars, lyric counts, ties across bars, dangling overrides, locked edits, fingering tie-breaks, strum, pick and bend rendering, channel limits and draft selections. Not yet run by any implementation.
+- `docs/spec-status.md`: a section-by-section audit of what exists, what is still to build and what differs from the specification.
+- Specification additions that settle what the handoff documents had only proposed:
+  - §10.4: JSON layout of the resolved form.
+  - §16.4: where a strum's spread starts, how long struck strings sound, which strings `d` and `u` play, pick steps for unused strings.
+  - §16.8: pitch-bend range message, value formula, sampling and reset.
+  - §16.9: string-to-channel order, the 15-channel limit and `E-CHANNELS`.
+  - §17.5: the default voicing table, its matching rules and the optional fifth.
+  - §18.3: codes `E-CHANNELS`, `E-SELECTION`, `E-DRAFT`. §18.5: the selection object. §18.6: the diagnostic object and its path rules.
+  - §22: conversion report fields. §22.1: track 0 name, marker text, tempo and key encoding, tacet tracks, note-offs, same-tick event order, split-file rules, what the report lists.
+  - §22.3: import preserves supplied positions, never runs the fingering resolver, and saves a draft instead of repairing.
 
 ### Changed
 
 - The specification moved from the repository root to `spec/songstencil-0.1.md`.
 - The format name is settled as Song Stencil, machine name `songstencil` (§24.1). The former prototype `jxm` and `jxmPackage` keys are mapped on import (§3, `spec/migration.md`).
+
+### Changed in the specification
+
+- §17.4: the reference fingering cost now starts the hand at the nut, so the first fretted onset costs its lowest fret. Before, `A3 D4` resolved to seventh position; now it resolves to `s3f2`, `s2f3`. No released file is affected.
+- §22.1: tick rounding is no longer called the only rounding; a MIDI tempo also rounds to whole microseconds.
 
 ### Fixed
 
@@ -60,4 +75,4 @@ Clarifications in `spec/songstencil-0.1.md` that resolve inconsistencies; compan
 
 ### Not yet available
 
-No implementation, CLI, test runner or release exists. Fixtures for channel limits and draft selection boundaries wait on a specification decision (`fixtures/README.md`), and the MuseScore import fixture and the studio acceptance session have not been made.
+No implementation, CLI, test runner or release exists. The MuseScore import fixture and the studio acceptance session have not been made; both need a person with MuseScore and Pro Tools.

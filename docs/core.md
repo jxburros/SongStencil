@@ -53,7 +53,7 @@ Names are proposals; the behaviour is the contract.
 
 ## 4. Diagnostics
 
-Every problem is one diagnostic object. Validators report all of them, never only the first (§18.1).
+Every problem is one diagnostic object (§18.6). Validators report all of them, never only the first (§18.1).
 
 ```json
 {
@@ -74,6 +74,7 @@ Every problem is one diagnostic object. Validators report all of them, never onl
 | `message` | yes | One sentence for a person. Wording is not part of the contract |
 | `index` | when it applies | Zero-based index of the override in its instance (§14.2) or of the operation in its batch (§15.3) |
 | `cause` | `E-OVERRIDE` only | The underlying `code` and `path` |
+| `hint` | no | A suggested fix, such as the range for `E-SELECTION` |
 | `stage` | no | Validation stage 1 to 6 (§18.1) |
 
 ### Which path a diagnostic carries
@@ -90,7 +91,8 @@ Every problem is one diagnostic object. Validators report all of them, never onl
 | A whole part entry: `E-PART-MISSING`, `E-BAR-COUNT`, `E-PICKUP-MISSING` | section and part | `verse/gtr` |
 | An override: `E-OVERRIDE` | instance id, with `index` and `cause` | `chorus.2` |
 | A batch operation: `E-LOCKED`, `E-REF` | the operation's target, with `index` | `chorus/lead/bar 2` |
-| A file-level problem: `E-GLOBAL`, `E-VERSION`, `E-ARRANGEMENT-EMPTY` | `song` | `song` |
+| A file-level problem: `E-GLOBAL`, `E-VERSION`, `E-ARRANGEMENT-EMPTY`, `E-DRAFT` | `song` | `song` |
+| A part across the whole song: `E-CHANNELS` | `*/<part>` | `*/gtr3` |
 
 Rules:
 
@@ -109,7 +111,7 @@ Rules:
 
 `resolve` walks the arrangement (§8.4): copy each section, run its overrides in order, expand repeats, apply the cascade (§14.1), number song bars and qualify tags by instance (`#hook-peak@chorus.2`). The result is the resolved form (§10.4), a tool output that is never saved as a source file.
 
-Shape of the resolved form (proposed; the first `expected.resolved.json` fixture freezes it):
+Shape of the resolved form (§10.4):
 
 ```json
 {
@@ -133,8 +135,8 @@ Shape of the resolved form (proposed; the first `expected.resolved.json` fixture
 
 - Events are in expanded form (§10.2) with every inherited value filled in.
 - A pickup bar carries `"partial": true` on the bar (§8.4).
-- Fingering and voicings chosen by the resolver are added only when a caller asks for them (§17.2), and each carries `"auto": true`. See [guitar-renderer.md](guitar-renderer.md).
-- With a `selection`, only the selected parts and bars are present, the top-level `partial` is `true`, and the selection is validated at error severity (§18.5). The selection object is `{ "parts": [ids], "from": { "instance", "bar" }, "to": { "instance", "bar" } }`; the CLI spelling is in [cli.md](cli.md).
+- Fingering and voicings chosen by the resolver are added only when a caller asks for them (§17.2). Chosen positions carry `"auto": true` and a chosen voicing `"voicingAuto": true`. See [guitar-renderer.md](guitar-renderer.md).
+- With a `selection`, only the selected parts and bars are present, the top-level `partial` is `true`, and the selection is validated at error severity (§18.5). The selection object is `{ "parts": [ids], "from": { "instance", "bar" }, "to": { "instance", "bar" } }` (§18.5); the CLI spelling is in [cli.md](cli.md).
 
 ## 7. Operations
 
@@ -150,13 +152,8 @@ The same engine runs instance overrides during `resolve`, so an override and an 
 
 `applyBatch` never reads the clock. Callers that want `meta.modified` updated or a `provenance` entry added for an accepted proposal (§15.3) pass those values in.
 
-## 8. Decisions this document makes
+## 8. What the specification fixes and what is left to the core
 
-The specification does not settle these. They are proposals to confirm when the core is written.
+The diagnostic object and its paths (§18.6), the resolved form (§10.4) and the selection object (§18.5) are specified. They were first proposed in this document and moved into the specification on 2026-12-06.
 
-- The diagnostic object's field names (`severity`, `code`, `path`, `message`, `index`, `cause`, `stage`). §18.1 requires a code, a path and a message; the rest is added here.
-- The path form used for each code (section 4).
-- A definition problem is reported once and not repeated per inheriting instance.
-- The order of diagnostics.
-- The shape of the resolved form (section 6). §10.4 describes its content but gives no JSON layout.
-- The function names.
+Left to the implementation: the function names in section 2, and whether fractions use `bigint` or a checked 64-bit pair.

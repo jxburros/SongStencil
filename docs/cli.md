@@ -45,10 +45,10 @@ warning W-RANGE verse/vox/bar 3/@1/4: D6 is above the part's range (C3–C6).
 | Code | Meaning |
 | --- | --- |
 | `0` | Success. Warnings may have been printed |
-| `1` | The song, the batch or the selection has errors. Diagnostics were printed and nothing was written |
+| `1` | The song, the batch or the selection has errors (including `E-SELECTION` and `E-CHANNELS`). Diagnostics were printed and nothing was written |
 | `2` | Usage error: unknown command or option, malformed selection, missing argument |
 | `3` | A file could not be read or written |
-| `4` | Refused: a full-song export of a draft (§18.5), or an existing output file without `--force` |
+| `4` | Refused: a full-song export of a draft (`E-DRAFT`, §18.5), or an existing output file without `--force` |
 | `70` | Internal error. This is a bug; the message asks for a report |
 
 Rules:
@@ -108,15 +108,16 @@ Rules:
 - An instance with `repeat` greater than 1 is selected with all its passes.
 - `--bars` without `--parts` is a usage error (exit code `2`). `--parts` without `--bars` selects the whole song for those parts.
 - Either option makes the export partial, for a draft or for a finished song.
+- The two options are the command-line spelling of the selection object in §18.5: `--parts` is its `parts`, the left side of `--bars` its `from`, the right side its `to`. A bar range `n-m` on a single position sets both.
 
 What happens to a selection (§18.5):
 
 1. Everything the selected bars depend on is resolved first: the tempo, meter, key and dynamics in effect, overrides, harmony, tuning and definitions, including values set before the selection starts.
 2. The selection is validated at error severity. An incomplete bar, a wrong lyric count or a missing reference inside it fails with exit code `1`, draft or not.
-3. If a boundary cuts a tie, a tempo ramp, a hairpin or a legato technique (`hammer`, `pull`, flag `slide`, `letring`), the selection is rejected with the path of the cut element and the range that would include it:
+3. If a boundary cuts a tie, a tempo ramp, a hairpin or a legato technique (`hammer`, `pull`, flag `slide`, `letring`), the selection is rejected with `E-SELECTION` at the cut element, and the diagnostic's `hint` gives the range that would include it:
 
 ```
-error chorus.1/vox/bar 1/@1/2: the selection ends inside a tie. Use --bars "chorus.1/bar 1-2".
+error E-SELECTION chorus.1/vox/bar 1/@1/2: the selection ends inside a tie. Use --bars "chorus.1/bar 1-2".
 ```
 
 4. Unfinished material outside the selection does not block the export and is not listed, unless `--show-gaps` is given, in which case it is listed separately under its own heading and in the report's `gaps` array.
@@ -124,7 +125,7 @@ error chorus.1/vox/bar 1/@1/2: the selection ends inside a tie. Use --bars "chor
 
 A partial export is labelled three ways: `.partial` in the file name, `(partial)` after the title in the MIDI sequence name, and `"partial": true` with the source ranges in the report.
 
-Without a selection, exporting a draft is refused (exit code `4`) and the outstanding completeness issues are listed.
+Without a selection, exporting a draft is refused with `E-DRAFT` (exit code `4`) and the outstanding completeness issues are listed.
 
 ## 5. The conversion report
 
@@ -162,7 +163,7 @@ The report is written on every successful conversion, including when it has no e
 | `format`, `direction` | What was converted, and whether it was an export or an import |
 | `source`, `songHash` | The input file and the hash of the song that was converted |
 | `outputs` | Every file written |
-| `scope` | The parts covered; for a partial export, `"partial": true` and `ranges`, a list of `{ "from", "to" }` instance bar positions |
+| `scope` | The parts covered; for a partial export, `"partial": true` and `selection`, the selection object of §18.5 |
 | `resolverProfile` | The fingering profile, when the resolver ran (§17.4). Absent otherwise |
 | `entries` | One per exception: `path`, `category` (`inferred`, `approximated`, `omitted`, `requires-setup`) and `explanation`. Repeated issues are grouped by path range |
 | `gaps` | Only with `--show-gaps`: unfinished material outside the selection |
@@ -222,13 +223,14 @@ songstencil export sketch.songstencil.json --to midi --parts gtr --bars chorus.2
 | `--show-gaps` | Also list unfinished material outside the selection | §18.5 |
 | `--out <dir>`, `--force`, `--report <path>` | Where outputs go | |
 
-## 7. Decisions this document makes
+## 7. What the specification fixes and what is left to the CLI
 
-The specification names the three commands `validate`, `resolve` and `export` and leaves the rest to the CLI. These are proposals to confirm when the CLI is written.
+Specified: the selection object and its rules (§18.5), the codes `E-SELECTION`, `E-DRAFT` and `E-CHANNELS` (§18.3), the diagnostic object (§18.6) and the conversion report's fields (§22).
 
-- The exit codes.
-- The output file names and suffix order, and writing next to the source by default.
-- The `--parts` and `--bars` selection syntax. §18.5 requires an explicit selection of named parts and instance bars but defines no syntax.
-- The report file name, the `songstencilReport` version field and the fields beyond the ones §22 lists (`tool`, `source`, `songHash`, `outputs`, `gaps`).
-- A rejected selection boundary has no error code in §18. The CLI prints it as an error without a code until the specification assigns one; [fixtures/README.md](../fixtures/README.md) tracks this.
-- The extra commands `import`, `format`, `hash` and `apply`.
+The specification describes a file format, so it does not cover the command line. These are defined here and can change without a specification version:
+
+- the exit codes;
+- the output file names, the suffix order, and writing next to the source by default;
+- the `--parts` and `--bars` spelling of a selection;
+- the report's file name;
+- the commands beyond `validate`, `resolve` and `export`.

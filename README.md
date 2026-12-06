@@ -107,6 +107,7 @@ What works today: you can check a file's structure against the [JSON Schema](spe
 | [spec/voicings-0.1.json](spec/voicings-0.1.json) | Default guitar voicing table (draft) |
 | [docs/](docs/README.md) | Studio handoff documents: core, CLI, MusicXML import, guitar renderer, MIDI export, studio acceptance |
 | [fixtures/](fixtures/README.md) | Conformance fixtures: inputs and expected results |
+| [docs/spec-status.md](docs/spec-status.md) | Audit: what exists, what is still to build, what differs from the specification |
 | [SUPPORT.md](SUPPORT.md) | Feature-support table: parsing, validation, playback, import, export |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, fixtures, proposing a language change, compatibility policy |
 | [CHANGELOG.md](CHANGELOG.md) | Release notes |

@@ -1,0 +1,12 @@
+{
+  "parts": [
+    "vox",
+    "keys"
+  ],
+  "from": {
+    "instance": "bridge.1"
+  },
+  "to": {
+    "instance": "bridge.1"
+  }
+}

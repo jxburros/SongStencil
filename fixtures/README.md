@@ -2,17 +2,19 @@
 
 A fixture is a small input paired with the output the specification requires for it. Fixtures are the contract between the specification and every implementation (§21.4, §24.2 step 0): a feature is supported when its fixture passes, and not before.
 
-> **Status: inputs and expected diagnostics only.** No implementation or test runner exists, so nothing here has been run. The expected outputs below were derived by hand from the specification. Each input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later validation stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: written by hand, never run.** No implementation or test runner exists. The expected outputs were derived from the specification by hand or by a throwaway script, not by a Song Stencil implementation. Every input was checked against the [JSON Schema](../spec/songstencil-0.1.schema.json) and passes it, which is the point for the failure cases: they are wrong in ways only the later stages catch. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Layout
 
 ```
 fixtures/<area>/<name>/
   input.songstencil.json          the song
-  input.batch.json                an operation batch, for operation fixtures
-  input.selection.json            a partial selection, for draft fixtures
+  input.batch.json                an operation batch (§15.3), for operation fixtures
+  input.export.json               export options, for export fixtures: { "to": "midi", "split": "parts" }
+  input.selection.json            a partial selection (§18.5)
   expected.diagnostics.json       validation result
   expected.batch-result.json      result of applying the batch
+  expected.export.json            whether the export succeeds, its diagnostics and report scope
   expected.canonical.json         canonical form (§19)
   expected.resolved.json          resolved form (§10.4)
   expected.midi-events.json       decoded MIDI events
@@ -25,14 +27,15 @@ A fixture has one input song and at least one expected output. It has only the e
 
 | File | Compared how |
 | --- | --- |
-| `expected.diagnostics.json` | As a set. Two diagnostics are equal when `severity`, `code`, `path`, `index` and the `cause`'s `code` and `path` are equal. `message` is not compared. An extra or missing diagnostic fails the fixture |
-| `expected.batch-result.json` | `applied` must match, and `diagnostics` are compared as above. When `applied` is `false` the runner also checks that the song is unchanged, byte for byte in canonical form |
+| `expected.diagnostics.json` | As a set. Two diagnostics (§18.6) are equal when `severity`, `code`, `path`, `index` and the `cause`'s `code` and `path` are equal. `message` and `hint` are not compared. An extra or missing diagnostic fails the fixture |
+| `expected.batch-result.json` | `applied` must match, and `diagnostics` are compared as above. When `applied` is `false` the runner also checks that the song is unchanged |
+| `expected.export.json` | `ok` must match and `diagnostics` are compared as above. When `ok` is `false` the runner checks that no file was written. A `report` object, when present, must be contained in the conversion report |
 | `expected.canonical.json` | Byte for byte |
-| `expected.resolved.json` | As JSON values |
+| `expected.resolved.json` | As JSON values. `songHash` is not in the expected file and is not compared. Fixtures under `fingering/` are resolved with fingering (§17.2) |
 | `expected.midi-events.json` | As JSON values, after decoding the exported file ([docs/midi-export.md](../docs/midi-export.md) section 5) |
 | `expected.report.json` | `entries` as a set of `path` and `category`; `explanation` is not compared |
 
-The diagnostic shape is defined in [docs/core.md](../docs/core.md) section 4. A song with no problems has `{ "diagnostics": [] }`.
+A song with no problems has `{ "diagnostics": [] }`.
 
 ## 3. Fixtures in this directory
 
@@ -45,60 +48,50 @@ The diagnostic shape is defined in [docs/core.md](../docs/core.md) section 4. A 
 | [`validation/tie-across-bar`](validation/tie-across-bar/) | A tie from the last note of bar 1 to the first of bar 2 (§9.4) | No diagnostics |
 | [`validation/tie-dangling`](validation/tie-dangling/) | The same tie, with a different pitch in bar 2 | `E-TIE-DANGLING` at `intro/keys/bar 1/@1/2` |
 | [`overrides/dangling-target`](overrides/dangling-target/) | An override that targets bar 3 of a two-bar section | `E-OVERRIDE` at `intro.2`, index 0, cause `E-REF` |
-| [`overrides/lyric-count`](overrides/lyric-count/) | §23 with chorus 2's lyric override removed, so its melody override leaves two notes and one syllable (§23.1) | `E-OVERRIDE` at `chorus.2`, index 1, cause `E-LYRIC-COUNT` |
+| [`overrides/lyric-count`](overrides/lyric-count/) | §23 with chorus 2's lyric override removed (§23.1) | `E-OVERRIDE` at `chorus.2`, index 1, cause `E-LYRIC-COUNT` |
 | [`operations/locked-edit-definition`](operations/locked-edit-definition/) | A batch that replaces a bar under the lock on `chorus/lead` | Not applied; `E-LOCKED`, index 0 |
 | [`operations/locked-edit-instance`](operations/locked-edit-instance/) | The same edit through `chorus.2`. A section lock covers every instance (§15.4) | Not applied; `E-LOCKED`, index 0 |
+| [`fingering/minimal-movement`](fingering/minimal-movement/) | `A3` then `D4`, no positions (§17.4) | `s3f2`, `s2f3` |
+| [`fingering/equal-cost-tie`](fingering/equal-cost-tie/) | A chord with two assignments of equal cost | The lexicographically first: `s4f2`, `s2f0`, `s3f6` |
+| [`fingering/held-string`](fingering/held-string/) | A held note that occupies a string another note would use | `s2f5`, `s1f3` |
+| [`render/strum-em`](render/strum-em/) | One bar of `strum8` on E minor (§16.4) | 36 strokes, spread 30 ticks, accent on step 1 |
+| [`render/pick-travis-g`](render/pick-travis-g/) | One bar of a Travis pick on G | 8 plucked notes on their own string channels |
+| [`render/bend-against-ringing-string`](render/bend-against-ringing-string/) | A whole-step bend on string 2 while string 1 rings (§16.8, §16.9) | Pitch bend only on channel 2, ending at 9557 |
+| [`midi/channel-limit`](midi/channel-limit/) | A voice and three per-string guitars in one file: 19 channels needed, 15 exist (§16.9) | The song validates; export fails with `E-CHANNELS` at `*/gtr3` |
+| [`midi/channel-limit-split`](midi/channel-limit-split/) | The same song exported one file per part | Export succeeds |
+| [`drafts/selection-valid`](drafts/selection-valid/) | A draft; `vox`, `chorus.1` bars 1–2 (§18.5) | Export succeeds; report scope is partial with that selection |
+| [`drafts/selection-cuts-tie`](drafts/selection-cuts-tie/) | The same draft; `vox`, bar 1 only, which ends inside a tie | `E-SELECTION` at `chorus.1/vox/bar 1/@1/2` |
+| [`drafts/selection-invalid-bar`](drafts/selection-invalid-bar/) | The same draft; both parts, the bridge with its incomplete bar | `E-BAR-SUM` at error severity |
+| [`drafts/full-export-refused`](drafts/full-export-refused/) | The same draft, no selection | `E-DRAFT` at `song`, with the incomplete bar listed as a warning |
 
-Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, and `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`. A validator that rejects everything cannot pass.
+Each failure fixture has a passing twin: `bar-sum-incomplete` differs from `three-notes` by one missing note, `tie-dangling` from `tie-across-bar` by one pitch, `overrides/lyric-count` and both locked-edit fixtures from `hold-the-line`, `channel-limit` from `channel-limit-split` by one option, and the three failing draft exports from `selection-valid`. An implementation that rejects everything cannot pass.
 
 ## 4. Coverage required for the studio handoff
 
-The checklist names seven cases. Their state:
-
-| Case | Fixture | State |
+| Checklist case | Fixtures | State |
 | --- | --- | --- |
-| Incomplete bars | `validation/bar-sum-incomplete` | Input and expected diagnostics written |
+| Incomplete bars | `validation/bar-sum-incomplete`, `drafts/selection-invalid-bar` | Written |
 | Bad lyric counts | `validation/lyric-count`, `overrides/lyric-count` | Written |
 | Ties across bars | `validation/tie-across-bar`, `validation/tie-dangling` | Written |
 | Dangling overrides | `overrides/dangling-target` | Written |
 | Locked edits | `operations/locked-edit-definition`, `operations/locked-edit-instance` | Written |
-| Channel limits | `midi/channel-limit` | Blocked: the specification has no rule or code. See section 5 |
-| Draft selection boundaries | `drafts/selection-cuts-tie`, `drafts/selection-valid` | Blocked: the specification has no code. See section 5 |
+| Channel limits | `midi/channel-limit`, `midi/channel-limit-split` | Written |
+| Draft selection boundaries | `drafts/*` | Written |
+| Strum, pick and per-string bend | `render/*` | Written |
+| Default voicings and tie-breaks | `fingering/*` | Written |
 
-Also needed before the handoff, defined in other documents and not yet written as files:
+Still missing:
 
-| Fixture | Defined in | Waiting for |
-| --- | --- | --- |
-| `fingering/minimal-movement`, `fingering/equal-cost-tie`, `fingering/held-string` | [docs/guitar-renderer.md](../docs/guitar-renderer.md) section 3 | The resolved-form layout |
-| `render/strum-em`, `render/pick-travis-g`, `render/bend-against-ringing-string` | [docs/guitar-renderer.md](../docs/guitar-renderer.md) section 5 | Open render details (its section 7) |
-| `midi/hold-the-line` (tracks, tempo ramp, markers), `midi/hold-the-line-split` | [docs/midi-export.md](../docs/midi-export.md), §23.3 | The renderer |
-| `musicxml-import/musescore-guitar-lick` | [docs/musicxml-import.md](../docs/musicxml-import.md) section 4 | A MuseScore export made by a person |
-| `core/*/expected.canonical.json` and `expected.resolved.json` | [docs/core.md](../docs/core.md) | The formatter and resolver. Their first output is reviewed line by line and then frozen |
-
-## 5. Cases blocked on the specification
-
-### Channel limits
-
-Input: one bar with a voice and three electric guitars whose notes have positions. Per-string mode needs 1 + 18 channels; a file has 15 for pitched parts (§16.9).
-
-Proposed result: the full-song export fails and writes no file. The diagnostic is an error at the path of the first part that does not fit (the third guitar). The same song exported with `--split parts` succeeds, and so does the full export after the third guitar is set to `"channelMode": "single"`.
-
-Needed in the specification: a sentence in §16.9 on overflow and a code in §18.3. `E-CHANNELS` is proposed. Until then the fixture cannot name a code.
-
-### Draft selection boundaries
-
-Input: a draft (`meta.draft: true`) with two parts. The vocal part is complete and has a tie from the last note of `chorus.1` bar 1 into bar 2. The other part has an incomplete bar later in the song.
-
-| Selection | Proposed result |
+| Fixture | Waiting for |
 | --- | --- |
-| `vox`, `chorus.1` bars 1–2 | Succeeds. The report has `"partial": true` and the source range. The unfinished part outside the selection is not reported |
-| `vox`, `chorus.1` bar 1 only | Rejected: the boundary cuts the tie. The diagnostic's path is the tied note, `chorus.1/vox/bar 1/@1/2`, and its message suggests bars 1–2 (§18.5) |
-| Both parts, the bars holding the incomplete bar | Fails with `E-BAR-SUM`, at error severity, even though the file is a draft (§18.5) |
-| No selection | Refused as a draft; the completeness issues are listed (§18.5) |
+| `musicxml-import/musescore-guitar-lick` ([docs/musicxml-import.md](../docs/musicxml-import.md) section 4) | A MusicXML file exported from MuseScore by a person. It cannot be produced in this repository |
+| `midi/hold-the-line` and its split variant: tracks, tempo ramp, markers (§23.3) | A renderer. Ten bars of strums by hand would be an untested renderer written as JSON |
+| `expected.canonical.json` and `expected.resolved.json` for `core/*` | The formatter and resolver. Their first output is reviewed line by line and then frozen |
+| A voicing chosen from the default table; a capo | The resolver |
+| Humanize with a seed (§16.7); vibrato and slide curves (§16.8) | The renderer |
+| Every remaining v0.1 rule: each error and warning code in §18 with no fixture above, pickups, meter and key changes, drums, each operation of §15.2 | Tracked under "Following the first release" in the checklist |
 
-Needed in the specification: a code for a rejected boundary. `E-SELECTION` is proposed, with the suggested range in a `hint` field. The third and fourth rows need no new code and can be written as soon as the selection file format in [docs/core.md](../docs/core.md) section 6 is confirmed.
-
-## 6. Rules
+## 5. Rules
 
 These restate [CONTRIBUTING.md](../CONTRIBUTING.md) section 4.
 

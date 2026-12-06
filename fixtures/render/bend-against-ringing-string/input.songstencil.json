@@ -1,0 +1,49 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Render: bend against a ringing string"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "gtr",
+      "name": "Lead Guitar",
+      "instrument": "guitar.electric"
+    }
+  ],
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Intro",
+      "bars": 1,
+      "chords": [
+        "N.C.:1"
+      ],
+      "parts": {
+        "gtr": {
+          "bars": [
+            "E4:1(letring)@s1f0 // R:1/4 G4:3/4(bend=0>2)@s2f8"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "intro.1",
+      "section": "intro"
+    }
+  ]
+}

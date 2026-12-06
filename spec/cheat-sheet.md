@@ -91,7 +91,7 @@ A section's `chords` harmony track is an array of bare chord symbols, one string
 "chords": { "pickup": "N.C.:1/4", "bars": ["Em:1/2 C:1/2", "G:1/2 D:1/2"] }
 ```
 
-Chord symbol = root + quality + alterations + optional `/bass`. Quality tokens are a closed list; anything else is `E-VOCAB`.
+Chord symbol = root + quality + extensions + alterations + optional `/bass`. Quality tokens are a closed list; anything else is `E-VOCAB`.
 
 | Group | Tokens |
 | --- | --- |
@@ -183,7 +183,7 @@ E4:1/4(stac,acc)      B3:1/2(bend=0>2>0,vib)      B4:1(vib,letring)@s2f12
 
 ## 3. Lyrics (§12)
 
-`lyrics` sits on a section, keyed by vocal part id, with `bars` holding exactly one string per bar (plus `pickup` if the section declares one; use `""` for a bar with no singing).
+`lyrics` sits on a section, keyed by vocal part id, with `bars` holding exactly one string per bar (plus an optional `pickup` string when the section declares a pickup; use `""` for a bar with no singing).
 
 | Token | Meaning |
 | --- | --- |
@@ -234,7 +234,7 @@ point = "@" fraction
 | `verse/chords/bar 2` | Harmony track (`chords` is reserved) |
 | `chorus.2/lyrics/vox/bar 1` | Lyric syllables (`lyrics` is reserved) |
 
-Reserved names: a part id MUST NOT be `chords` or `lyrics`, and a section id MUST NOT be `song`. Part ids, section ids, tags, pattern ids and voicing ids MUST NOT start with `x-`; a key `x-<vendor>` in an object keyed by such names is extension data (§20.1).
+Reserved names: a part id or section id MUST NOT be `chords` or `lyrics`, and a section id MUST NOT be `song`. Part ids, section ids, tags, pattern ids and voicing ids MUST NOT start with `x-`; a key `x-<vendor>` in an object keyed by such names is extension data (§20.1).
 
 **`@fraction` parsing:** a segment starting with `@` always consumes a whole fraction, so `bar 2/@3/8/v2` splits as `bar 2`, `@3/8`, `v2`.
 
@@ -263,7 +263,7 @@ Filters in the final `[ ]`: `pitch` (with `= != < <= > >=`), `mod=<name>`, `type
 
 - Override targets are **relative to the instance**. Inside `chorus.2`, `"target": "lead/bar 2"` means `chorus.2/lead/bar 2`. A target must not name another instance or the definition.
 - Overrides run in list order on a fresh copy of the section, and the instance must still be valid afterward. A failure, including one that breaks a bar sum or lyric count, is `E-OVERRIDE` with the override's **zero-based** index and the underlying code as its cause (for example `E-LYRIC-COUNT`).
-- **Edit only what changes.** Replacing a bar shadows the whole bar in that instance. To change one event, target its offset or tag so the rest stays inherited. A replacement at an event must span exactly the original event's duration.
+- **Edit only what changes.** Replacing a bar shadows the whole bar in that instance. To change one event, target its offset or tag so the rest stays inherited. A replacement at an event may be a sequence of events spanning exactly the original event's duration.
 
 ```json
 { "op": "replace", "target": "vox/bar 2/@0", "with": "B4:1/2 D5:1/4" }
@@ -319,7 +319,7 @@ A lock covers its target and everything beneath it. An operation whose target ov
 
 ---
 
-## 6. Common mistakes and error codes (§18.2, §18.3)
+## 6. Common mistakes and error codes (§18.2–§18.4)
 
 | Mistake | Code |
 | --- | --- |
@@ -343,6 +343,9 @@ A lock covers its target and everything beneath it. An operation whose target ov
 | Override fails or leaves its instance invalid (zero-based index, underlying code as cause) | `E-OVERRIDE` |
 | Operation touches a locked path | `E-LOCKED` |
 | Meter change not at offset 0 | `E-METER-OFFSET` |
+| One MIDI file needs more than 15 pitched channels (export only) | `E-CHANNELS` |
+| Partial selection is malformed or cuts a tie, ramp, hairpin or technique | `E-SELECTION` |
+| Full-song export of a draft | `E-DRAFT` |
 | Major version newer than the reader supports, or old (`jxm`) and new markers with different values | `E-VERSION` |
 | Instance id is not `<section>.<n>` in order | `E-INSTANCE-ID` |
 | `global` lacks key, meter or tempo / empty arrangement | `E-GLOBAL` / `E-ARRANGEMENT-EMPTY` |

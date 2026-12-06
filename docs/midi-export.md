@@ -43,6 +43,7 @@ Channels are numbered 1 to 16 (§16.9). Channel 10 is reserved for drums.
 - A part in `single` mode takes one channel.
 - A stringed part in `per-string` mode takes one channel per string, so a bend on one string does not move the others. This is the default for guitars and basses whose notes have positions (§16.9). It takes a channel for every string of the instrument, whether or not the song uses that string.
 - Channels are handed out in part order, from `render.midi.channel` or the next free channel, skipping 10.
+- Within a per-string part the first channel carries string 1, the next string 2, and so on (§16.9).
 
 For §23 (§23.3):
 
@@ -56,7 +57,7 @@ For §23 (§23.3):
 
 One file has 15 channels for pitched parts. Two six-string guitars and a voice use 13. A third per-string guitar does not fit.
 
-When the parts of one file need more channels than exist, the export fails and writes nothing. The diagnostic names the first part that does not fit and gives the two ways out:
+When the parts of one file need more channels than exist, the export fails with `E-CHANNELS` and writes nothing (§16.9). The diagnostic names the first part that does not fit and gives the two ways out:
 
 - `--split parts`: each part's file has its own 16 channels, so the limit applies to one part at a time;
 - `"channelMode": "single"` on a part that has no bends, vibrato or slides.
@@ -120,7 +121,7 @@ Fixtures compare decoded events, not file bytes, so a failure shows which event 
   "ppq": 960,
   "tracks": [
     { "name": "Hold the Line (spec example)", "events": [
-      { "tick": 0, "type": "tempo", "bpm": "92" },
+      { "tick": 0, "type": "tempo", "bpm": "92", "microsecondsPerQuarter": 652174 },
       { "tick": 0, "type": "timeSignature", "sig": "4/4" },
       { "tick": 0, "type": "keySignature", "sharps": 1, "minor": true },
       { "tick": 0, "type": "marker", "text": "Intro" }
@@ -133,26 +134,22 @@ Fixtures compare decoded events, not file bytes, so a failure shows which event 
 }
 ```
 
-- Ticks are absolute. Events are sorted by tick, then by the order in the file.
-- Event types: `tempo`, `timeSignature`, `keySignature`, `marker`, `program`, `noteOn`, `noteOff`, `pitchBend` (value 0 to 16383, center 8192), `controller`.
-- Tempo is given as quarter notes per minute, as an exact fraction string.
-- A note-on with velocity 0 is listed as `noteOff`.
+- Ticks are absolute. Events are in file order, which §22.1 fixes: by tick, then meta events, note-offs, controllers, program changes, pitch bends, note-ons; within a kind by channel, then note number.
+- Event types: `tempo`, `timeSignature`, `keySignature`, `marker`, `program`, `controller`, `pitchBend` (value 0 to 16383, center 8192), `noteOn`, `noteOff`, `endOfTrack`.
+- Tempo is given twice: `bpm`, quarter notes per minute as an exact fraction string, and `microsecondsPerQuarter`, the rounded value in the file.
+- Notes end with a note-off message of velocity 0 (§22.1), listed as `noteOff` with no velocity.
+- Every track ends with `endOfTrack` at the end of the song.
 
 The example values come from §23: the first sung note, E4, is at song bar 2 beat 2, which is 3840 + 960 ticks.
 
-## 6. Decisions this document makes, and what is still open
+## 6. What the specification fixes and what is left open
 
-Decisions made here, to confirm with the implementation:
+Everything in sections 1 to 4 is specified: track 0, marker text, tacet tracks, tempo and key signature encoding, event order (§22.1); channel order, the channel limit and `E-CHANNELS` (§16.9); pitch-bend range and sampling (§16.8); the report's fields and what it lists (§22, §22.1). These were first proposed in this document and moved into the specification on 2026-12-06.
 
-- Marker numbering (number only when the section appears more than once), one marker per repeated instance, and the marker at a pickup.
-- A tacet part keeps its track.
-- Split files restart channel numbering and all cover the full song length.
-- The report entries in section 4, including reporting tempo-value rounding once per file.
-- The decoded event list format.
-- `mode: none` writes a C major key signature.
+Defined here and not in the specification: the decoded event list of section 5, which is a test format, not part of the song format.
 
-Open in the specification:
+Still open:
 
-- **Channel overflow.** §16.9 does not say what happens when parts need more than 15 channels. Section 2 proposes failing the export. §18 has no code for it; `E-CHANNELS` is proposed. Tracked in [fixtures/README.md](../fixtures/README.md).
-- **Tempo rounding.** §22.1 calls tick rounding the only rounding, but a MIDI tempo is a whole number of microseconds per quarter note, so most tempos round too. Section 4 proposes rounding half up and reporting it.
-- **String-to-channel order, bend sampling and strum note lengths**, listed in [guitar-renderer.md](guitar-renderer.md) section 7.
+- **The full §23 export has no fixture.** `midi/hold-the-line` needs a renderer.
+- **Fermata.** §22.1 says a fermata is written as tempo events that stretch the held time. The exact events are not fixed and no fixture covers them.
+- **Vibrato rate.** §16.8 gives vibrato in hertz, so its curve depends on the tempo map. No fixture covers it.

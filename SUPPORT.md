@@ -47,7 +47,7 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Prototype `jxm` / `jxmPackage` migration | §3 | not started | not started | n/a | not started | n/a | none yet. `E-VERSION` for old and new markers with different values (equal values read the new one); preserves original file |
 | Package (`.songstencil.zip`, manifest, `exports/` hash) | §3.2 | proposed | proposed | n/a | n/a | proposed | none yet. Tracked individually; see Proposed table |
 | Draft flag and full-song export refusal | §3.3, §18.5 | not started | not started | n/a | n/a | not started | none yet. Full export must refuse drafts |
-| Partial selection (named parts and instance bars) | §18.5 | not started | not started | not started | n/a | not started | none yet. Selection syntax in [docs/cli.md](docs/cli.md); tie/ramp boundary rejection; report `partial: true` |
+| Partial selection (named parts and instance bars) | §18.5 | not started | not started | not started | n/a | not started | none run. Selection object in §18.5, CLI spelling in [docs/cli.md](docs/cli.md); `E-SELECTION`, `E-DRAFT`; report `partial: true` |
 
 ### Timing
 
@@ -233,8 +233,8 @@ Import and Export cover several formats. While none exists the cell holds one st
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Fixed vs auto positions; `E-POSITION` | §17.1 | not started | not started | not started | not started | not started | none yet. Open tuning + capo + fret = pitch; `harm`/`bend` exceptions |
 | Resolver constraints and `E-UNPLAYABLE` | §17.3 | n/a | not started | not started | n/a | n/a | none yet. Reachability, distinct strings, span, same-string legato |
-| Reference fingering profile (deterministic) | §17.4 | n/a | n/a | not started | n/a | not started | none yet. Tie-break fixtures required; held-note case |
-| Chord-symbol voicing resolution | §17.5 | n/a | not started | not started | n/a | n/a | none yet. Depends on default voicing table (open question) |
+| Reference fingering profile (deterministic) | §17.4 | n/a | n/a | not started | n/a | not started | none run. Cost starts the hand at the nut; three tie-break fixtures written |
+| Chord-symbol voicing resolution | §17.5 | n/a | not started | not started | n/a | n/a | none run. Draft table [spec/voicings-0.1.json](spec/voicings-0.1.json); fifth may be omitted from chords of four or more tones |
 | Preview leaves source bytes unchanged | §17.2 | n/a | n/a | not started | n/a | n/a | none yet. Inferred positions labeled in preview |
 | Explicit commit of fingering (`fingering` + definitions, one transaction) | §17.2 | not started | not started | not started | n/a | n/a | none yet. Survives save/reload; respects scope and locks |
 | `W-STRETCH` for fixed fingering | §17.3, §18.4 | n/a | not started | n/a | n/a | n/a | none yet |
@@ -255,23 +255,39 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Stage 3-4: grammar and references | §18.1 | not started | not started | n/a | n/a | n/a | none yet |
 | Stage 5: completeness rules | §18.2 | n/a | not started | n/a | n/a | n/a | none yet. All `E-*` completeness codes |
 | Stage 6: musical sanity warnings | §18.1, §18.4 | n/a | not started | n/a | n/a | n/a | none yet. All `W-*` codes |
-| Report every problem with code, path, message | §18.1 | n/a | not started | n/a | n/a | n/a | none yet |
+| Report every problem with code, path, message | §18.1, §18.6 | n/a | not started | n/a | n/a | n/a | none run. Diagnostic object and path rules in §18.6 |
 
 ### Conversions
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MIDI export: Type 1, 960 PPQ, tick rounding | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Half-up rounding is the only rounding |
+| MIDI export: Type 1, 960 PPQ, tick rounding | §22.1 | n/a | n/a | not started | n/a | not started | none run. Half-up tick rounding; tempo rounds to whole microseconds; same-tick event order fixed |
 | MIDI track 0 (tempo map, time/key signatures, instance markers) | §22.1 | n/a | n/a | not started | n/a | not started | none yet |
-| MIDI part tracks, names, GM programs, drum map | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Per-string channels; programs 0-127 counted from 0 |
-| MIDI `split: "parts"` | §22.1 | n/a | n/a | not started | n/a | not started | none yet. Each file carries tempo map and markers |
+| MIDI part tracks, names, GM programs, drum map | §22.1 | n/a | n/a | not started | n/a | not started | none run. Per-string channels, string 1 on the first; `E-CHANNELS` on overflow; programs 0-127 counted from 0 |
+| MIDI `split: "parts"` | §22.1 | n/a | n/a | not started | n/a | not started | none run. Each file carries tempo map and markers, covers the full length and numbers channels from 1 |
 | MIDI `feel: false` | §22.1 | n/a | n/a | not started | n/a | not started | none yet |
-| Conversion report (inferred, approximated, omitted, requires-setup) | §22 | n/a | n/a | n/a | not started | not started | none yet. Every conversion; empty list means no exceptions |
-| MusicXML import | §22.3 | n/a | n/a | n/a | not started | n/a | none yet. Positions, techniques, repeats unrolled, `x-musicxml` |
+| Conversion report (inferred, approximated, omitted, requires-setup) | §22 | n/a | n/a | n/a | not started | not started | none yet. Every conversion; empty list means no exceptions; fields in §22 |
+| MusicXML import | §22.3 | n/a | n/a | n/a | not started | n/a | none yet. Positions fixed and never re-resolved; mismatches kept and reported; `x-musicxml`. MuseScore fixture not made |
 | MusicXML export | §22.3 | n/a | n/a | n/a | n/a | not started | none yet. Written pitch, tuplets, tab staves, lyrics |
 | Tab export (resolved fingering) | §22.4 | n/a | n/a | n/a | n/a | not started | none yet. Requires resolver; report approximations |
 | Chord chart (ChordPro-style) | §22.4 | n/a | n/a | n/a | n/a | not started | none yet. Lyrics aligned to chords |
 | Lyric sheet | §22.4 | n/a | n/a | n/a | n/a | not started | none yet. Includes `note` annotations |
+
+## Fixtures written, not yet run
+
+These fixtures exist under [`fixtures/`](fixtures/README.md) with hand-derived expected output. No implementation has run them, so they change no status above. When one passes, link it from its row and change the cell.
+
+| Fixtures | Rows they will support |
+| --- | --- |
+| `core/three-notes`, `core/hold-the-line` | Top-level keys, music strings, form, overrides, lyrics (no diagnostics expected) |
+| `validation/bar-sum-incomplete`, `validation/lyric-count`, `validation/tie-across-bar`, `validation/tie-dangling` | Stage 5 completeness: `E-BAR-SUM`, `E-LYRIC-COUNT`, `E-TIE-DANGLING` |
+| `overrides/dangling-target`, `overrides/lyric-count` | Override semantics: `E-OVERRIDE` with index and cause |
+| `operations/locked-edit-definition`, `operations/locked-edit-instance` | Locks: `E-LOCKED`, atomic batches |
+| `fingering/minimal-movement`, `fingering/equal-cost-tie`, `fingering/held-string` | Reference fingering profile |
+| `render/strum-em`, `render/pick-travis-g` | Strum and pick patterns, per-string channels |
+| `render/bend-against-ringing-string` | `bend`, `letring`, pitch-bend range and sampling |
+| `midi/channel-limit`, `midi/channel-limit-split` | Channel modes, `E-CHANNELS`, `split: "parts"` |
+| `drafts/*` | Draft flag, partial selection, `E-SELECTION`, `E-DRAFT` |
 
 ## Proposed and later
 
@@ -279,7 +295,7 @@ Not settled in the v0.1 spec: open questions (§24.1), exclusions (§1.3), and l
 
 | Feature | Source | Status | Note |
 | --- | --- | --- | --- |
-| Reference voicing table and §17.4 tie-break fixtures | §24.1, §17.5 | `proposed` | Draft table published in [spec/voicings-0.1.json](spec/voicings-0.1.json); tie-break examples in [docs/guitar-renderer.md](docs/guitar-renderer.md). Not reviewed by a guitarist and no fixture run, so still open |
+| Reference voicing table and §17.4 tie-break fixtures | §24.1, §17.5 | `proposed` | Draft table and three tie-break fixtures published (§17.5, `fixtures/fingering/`). Not reviewed by a guitarist and no fixture run, so still open |
 | Pass-specific repeats (lighter first/second ending syntax) | §24.1, §8.3 | `proposed` | Open; today requires separate instances |
 | Mid-song tuning or capo changes | §24.1, §7.3 | `proposed` | Open; v0.1 requires a separate part |
 | Editing through song-absolute paths (`song/bar 33`) | §24.1, §13.1 | `proposed` | Open; read-only in v0.1 |

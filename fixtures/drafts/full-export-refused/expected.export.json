@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-DRAFT",
+      "path": "song"
+    },
+    {
+      "severity": "warning",
+      "code": "E-BAR-SUM",
+      "path": "bridge/keys/bar 1"
+    }
+  ]
+}
