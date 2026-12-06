@@ -42,6 +42,8 @@ test("tag locks cover definition and instance edits and leave other points edita
     assert.equal(r.diagnostics[0].code, "E-LOCKED");
   }
   assert.equal(applyBatch(song, [{ ...transpose, target: "intro/keys/bar 1/@1/2" }]).applied, true);
+  const rest = applyBatch(song, [{ op: "tacet", target: "intro/keys/bar 1/@1/2" }]);
+  assert.equal(rest.diagnostics[0].code, "E-LOCKED");
   song.definitions = { tags: { riff: "intro/keys/bar 1" } };
   song.locks = [{ target: "#riff" }];
   assert.equal(applyBatch(song, [transpose]).diagnostics[0].code, "E-LOCKED");

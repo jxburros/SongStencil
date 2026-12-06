@@ -312,7 +312,7 @@ export function instanceSection(song: Song, inst: any, startMeter: any, key: any
       continue;
     }
     for (const lk of song.locks ?? []) {
-      if (lockOverlaps(song, lk.target, `${inst.id}/${rel}`)) problems.push({ index: i, code: "E-LOCKED", path: `${inst.id}/${rel}`, message: `The target is locked by "${lk.target}".` });
+      if (lockOverlaps(song, lk.target, `${inst.id}/${rel}`, op.op)) problems.push({ index: i, code: "E-LOCKED", path: `${inst.id}/${rel}`, message: `The target is locked by "${lk.target}".` });
     }
     for (const pr of applyOp(song, ed, op, rel)) problems.push({ index: i, code: pr.code, path: `${inst.id}/${pr.path}`, message: pr.message });
   }

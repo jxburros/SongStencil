@@ -43,7 +43,7 @@ export function applyBatch(song: Song, batch: Batch | Operation[], options: Batc
       return;
     }
     for (const lk of work.locks ?? []) {
-      if (lockOverlaps(work, lk.target, target)) {
+      if (lockOverlaps(work, lk.target, target, op.op)) {
         diagnostics.push(diag("E-LOCKED", target, `The target is locked by "${lk.target}"${lk.reason ? ` (${lk.reason})` : ""}.`, { index }));
         return;
       }
