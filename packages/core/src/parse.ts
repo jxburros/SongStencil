@@ -12,7 +12,7 @@ export function migrate(song: any): { song: any; migrated: boolean; diagnostics:
 }
 
 /** Parses the UTF-8 text of a song file. `song` is absent when stage 1 fails. */
-export function parseSong(text: string): { song?: any; diagnostics: Diagnostic[] } {
+export function parseSong(text: string): { song?: Record<string, unknown>; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   if (text.charCodeAt(0) === 0xfeff) diagnostics.push(diag("E-SCHEMA", "song", "The file starts with a byte-order mark (§3.1).", { stage: 1, severity: "warning" }));
   let song: any;

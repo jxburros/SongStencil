@@ -162,7 +162,7 @@ export function checkSelection(song: Song, sel: Selection): Diagnostic[] {
     if (!ids.includes(end.instance)) out.push(diag("E-SELECTION", end.instance || "song", `Unknown instance ${end.instance}.`));
     else if (end.bar !== undefined) {
       const inst = song.arrangement.find((i: any) => i.id === end.instance);
-      const sec = (song.sections ?? []).find((s: any) => s.id === inst.section);
+      const sec = (song.sections ?? []).find((s: any) => s.id === inst?.section);
       if (!sec || end.bar > sec.bars || (end.bar === 0 && !sec.pickup)) out.push(diag("E-SELECTION", end.instance, `${end.instance} has no bar ${end.bar}.`));
     }
   }

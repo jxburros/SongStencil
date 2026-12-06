@@ -2,7 +2,8 @@
 import { Frac } from "./fraction.js";
 import { parseBar, expandedBarEvents, type Ev, type ParseOptions } from "./musicstring.js";
 
-export type Song = any;
+import type { Song } from "./model.js";
+export type { Song } from "./model.js";
 
 export function meterLength(meter: { sig: string }): Frac {
   const [b, u] = meter.sig.split("/").map((x) => BigInt(x));
@@ -59,7 +60,7 @@ export function expandBarEntries(bars: any[]): { entries: BarEntry[]; problems: 
 
 function stripTags(v: string | { events: Ev[] }): string | { events: Ev[] } {
   if (typeof v === "string") return v.replace(/#[a-z][a-z0-9_-]*/g, "");
-  return { events: v.events.map((e) => {
+  return { ...v, events: v.events.map((e) => {
     const c = { ...e };
     delete c.tag;
     return c;

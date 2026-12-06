@@ -199,7 +199,7 @@ export function resolve(song: Song, options: ResolveOptions = {}): ResolveResult
             }
             const matches = fileVoicingMatches(song, chord, strings);
             if (matches.length) {
-              const def = song.definitions.voicings[matches[0]];
+              const def = song.definitions!.voicings![matches[0]];
               fixedVoicing.set(id, { voicing: matches[0], positions: def.positions?.map(parsePos), pitches: def.pitches, voicingAuto: true });
               inferences.push({ path, category: "inferred", explanation: `Voicing ${matches[0]} chosen from definitions for ${e.symbol}.` });
               if (strings && def.positions) onsets.push({ time: t0, voice: e.voice ?? 1, notes: [], voicings: [{ id: matches[0], positions: def.positions.map(parsePos) }], end: t1, keyId: id, kind: "symbol", ev: e });

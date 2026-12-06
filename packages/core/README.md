@@ -40,13 +40,17 @@ Exit codes: `0` success, `1` errors in the song, batch or selection, `2` usage, 
 
 ## Library
 
+TypeScript callers can import `Song`, `Batch`, and the discriminated union `Operation`. Use `isSong(value)` to check the document shape and narrow unknown JSON. Use `validate(value)` for musical diagnostics.
+
 ```js
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseSong, validate, resolve, songHash, format, applyBatch, exportSong, decodeMidi } from "songstencil";
+import { parseSong, isSong, validate, resolve, songHash, format, applyBatch, exportSong, decodeMidi } from "songstencil";
 
 const { song, diagnostics } = parseSong(readFileSync("hold-the-line.songstencil.json", "utf8"));
 const problems = [...diagnostics, ...validate(song)];   // [] for a valid song
 for (const d of problems) console.log(d.severity, d.code, d.path, d.message);
+
+if (!isSong(song) || problems.some((d) => d.severity === "error")) throw new Error("Invalid song");
 
 const { resolved } = resolve(song, { fingering: true });  // the resolved form (§10.4)
 console.log(resolved.bars.length, songHash(song));

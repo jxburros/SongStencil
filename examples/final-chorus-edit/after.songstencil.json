@@ -304,5 +304,12 @@
       "target": "chorus/lead",
       "reason": "Final solo"
     }
+  ],
+  "provenance": [
+    {
+      "target": "chorus/vox/bar 1/@1/2",
+      "author": "human",
+      "note": "Correct the chorus melody: the second half of bar 1 climbs to B, not A"
+    }
   ]
 }

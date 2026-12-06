@@ -108,6 +108,7 @@ export function planChannels(song: Song, partIds: string[]): { plan: ChannelPlan
   let next = 1;
   for (const pid of partIds) {
     const part = (song.parts ?? []).find((p: any) => p.id === pid);
+    if (!part) return { plan: [], error: diag("E-REF", `*/${pid}`, "Unknown part.") };
     const mode = channelMode(song, part);
     if (mode === "drums") {
       plan.push({ part: pid, mode, channels: [10] });
@@ -614,7 +615,9 @@ function conductor(ctx: Ctx, title: string, partial: boolean): { track: MidiTrac
   for (const i of song.arrangement ?? []) counts.set(i.section, (counts.get(i.section) ?? 0) + 1);
   const seenInst = new Set<string>();
   const addTempo = (tick: number, q: Frac) => {
-    const us = usPerQuarter(q);
+    const requested = usPerQuarter(q);
+    const us = Math.max(1, Math.min(0xffffff, requested));
+    if (requested !== us) ctx.report.push({ path: "song", category: "approximated", explanation: `Tempo ${q} quarter notes per minute exceeds the MIDI tempo range and is written as ${us} microseconds per quarter.` });
     if (!Frac.of(60000000).div(q).eq(Frac.of(us))) tempoRounded = true;
     ev.push({ tick, type: "tempo", bpm: q.toString(), microsecondsPerQuarter: us });
     tempoMap.push({ tick, us });
@@ -643,7 +646,7 @@ function conductor(ctx: Ctx, title: string, partial: boolean): { track: MidiTrac
       const inst = (song.arrangement ?? []).find((x: any) => x.id === b.instance);
       const sec = (song.sections ?? []).find((s: any) => s.id === inst?.section);
       const n = b.instance.split(".").pop();
-      const text = (sec?.name ?? b.instance) + ((counts.get(inst?.section) ?? 1) > 1 ? ` ${n}` : "");
+      const text = (sec?.name ?? b.instance) + ((counts.get(inst?.section ?? "") ?? 1) > 1 ? ` ${n}` : "");
       ev.push({ tick: t, type: "marker", text });
     }
     for (const e of b.events ?? []) {
@@ -797,7 +800,7 @@ export function renderMidi(song: Song, resolved: Resolved, options: RenderOption
   const songEnd = ctx.ticker.ticks(barStarts[barStarts.length - 1]);
   const tracks: MidiTrack[] = [track];
   for (const pl of plan) {
-    const part = song.parts.find((p: any) => p.id === pl.part);
+    const part = song.parts.find((p: any) => p.id === pl.part)!;
     const sounds = renderPart(ctx, part, pl);
     const info = instrumentInfo(song, part.instrument);
     const program = part.render?.midi?.program ?? info.program;

@@ -1,6 +1,6 @@
 // Canonical form (§19) and songHash (§19.3).
 import { Frac } from "./fraction.js";
-import { printBar } from "./musicstring.js";
+import { hasExtensionData, printBar } from "./musicstring.js";
 import { barEvents, carriedStarts, clone, customModNames, sectionBarLengths, sectionStartMeter, type Song } from "./song.js";
 import { sha256Hex } from "./sha256.js";
 
@@ -92,7 +92,7 @@ function canonBars(bars: any[], lengths: Frac[], kind: "part" | "chords", opts: 
     const len = lengths[bar] ?? lengths[lengths.length - 1] ?? Frac.ONE;
     const { events, problems } = barEvents(b, kind, len, opts);
     let printed: string | null = null;
-    if (problems.length === 0) printed = printBar(events, len, kind);
+    if (problems.length === 0 && !hasExtensionData(b)) printed = printBar(events, len, kind);
     out.push(printed ?? (b as any));
     bar++;
   }

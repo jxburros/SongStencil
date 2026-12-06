@@ -1,6 +1,6 @@
 // Operations (§15) applied to one section copy: a definition (batch edits) or an instance (overrides, §14.2).
 import { Frac } from "./fraction.js";
-import { parseBar, printBar, orderEventKeys, type Ev, type Position } from "./musicstring.js";
+import { hasExtensionData, parseBar, printBar, orderEventKeys, type Ev, type Position } from "./musicstring.js";
 import { parsePath, type PathT } from "./path.js";
 import { barEvents, expandBarEntries, sectionBarLengths, customModNames, partById, type Song } from "./song.js";
 import { parsePitch, pitchToString, transposePitch, keyFifths, midiOf, spellMidi } from "./pitch.js";
@@ -11,6 +11,14 @@ export interface OpProblem {
   code: string;
   path: string; // relative to the scope: "keys/bar 3", "lyrics/vox/bar 2"
   message: string;
+}
+
+type BarValue = string | { events: Ev[] };
+
+function updatedBar(original: BarValue | undefined, update: BarValue | Ev[], length: Frac, kind: "part" | "chords"): BarValue {
+  if (!Array.isArray(update)) return update;
+  const expanded = { ...(typeof original === "object" ? original : {}), events: update };
+  return hasExtensionData(expanded) ? expanded : printBar(update, length, kind) ?? expanded;
 }
 
 export class SectionEditor {
@@ -51,12 +59,11 @@ export class SectionEditor {
     return r.events;
   }
 
-  writeBars(partId: string, updates: Map<number, Ev[] | string>) {
+  writeBars(partId: string, updates: Map<number, Ev[] | BarValue>) {
     const pe = this.section.parts[partId];
     const values = this.partBars(partId)!;
     for (const [bar, evs] of updates) {
-      if (typeof evs === "string") values[bar] = evs;
-      else values[bar] = printBar(evs, this.barLength(bar)) ?? { events: evs };
+      values[bar] = updatedBar(values[bar], evs, this.barLength(bar), "part");
     }
     const [pickup, ...bars] = values;
     if (pickup !== undefined) pe.pickup = pickup;
@@ -71,9 +78,10 @@ export class SectionEditor {
     return r.problems.length ? null : r.events;
   }
 
-  writeChords(bar: number, evs: Ev[] | string) {
-    const text = typeof evs === "string" ? evs : printBar(evs, this.barLength(bar), "chords") ?? { events: evs };
+  writeChords(bar: number, evs: Ev[] | BarValue) {
     const c = this.section.chords;
+    const previous = Array.isArray(c) ? c[bar - 1] : bar === 0 ? c.pickup : c.bars[bar - 1];
+    const text = updatedBar(previous, evs, this.barLength(bar), "chords");
     if (Array.isArray(c)) c[bar - 1] = text;
     else if (bar === 0) c.pickup = text;
     else c.bars[bar - 1] = text;
@@ -292,9 +300,9 @@ export function applyOp(song: Song, ed: SectionEditor, op: any, relTarget: strin
         bad("E-REF", pathText(p, pid), `"with" has ${entries.length} bars; the target has ${bars.length}.`);
         continue;
       }
-      const updates = new Map<number, Ev[] | string>();
-      bars.forEach((b, i) => updates.set(b, entries[i].value as any));
-      ed.writeBars(pid, updates as any);
+      const updates = new Map<number, Ev[] | BarValue>();
+      bars.forEach((b, i) => updates.set(b, entries[i].value));
+      ed.writeBars(pid, updates);
       continue;
     }
 

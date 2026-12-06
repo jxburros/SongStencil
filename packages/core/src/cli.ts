@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { basename, dirname, join, resolve as resolvePath } from "node:path";
 import { parseSong } from "./parse.js";
 import { validate } from "./validate.js";
+import { isSong, schemaDiagnostics } from "./schema.js";
 import { format, songHash } from "./canonical.js";
 import { resolve, type Selection } from "./resolve.js";
 import { applyBatch } from "./batch.js";
@@ -289,6 +290,10 @@ function run(argv: string[]): number {
       const { song, diagnostics } = parseSong(text);
       if (!song) {
         printDiags(diagnostics, quiet);
+        return EXIT.ERRORS;
+      }
+      if (!isSong(song)) {
+        printDiags(schemaDiagnostics(song), quiet);
         return EXIT.ERRORS;
       }
       const out = format(song);
