@@ -1,0 +1,48 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "import",
+  "source": "input.musicxml",
+  "songHash": "71c0574d81305a5bbfe15cfb6a9b7cca01ea3f4a893be553ac823669200962de",
+  "outputs": [],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "lead"
+    ]
+  },
+  "entries": [
+    {
+      "path": "*/lead",
+      "category": "inferred",
+      "explanation": "Lead is guitar.electric (from sound pluck.guitar.electric)."
+    },
+    {
+      "path": "song",
+      "category": "inferred",
+      "explanation": "A chord symbol lasts until the next one, across bars that have none."
+    }
+  ],
+  "summary": {
+    "parts": 1,
+    "sections": 1,
+    "instances": 1,
+    "bars": 2,
+    "notes": 14,
+    "positionsSupplied": 14,
+    "positionsPreserved": 14,
+    "techniques": {
+      "bend": 2,
+      "hammer": 1,
+      "vib": 1,
+      "pull": 1,
+      "pm": 2,
+      "slide": 1,
+      "harm": 1,
+      "dead": 1,
+      "acc": 1,
+      "letring": 1
+    }
+  }
+}

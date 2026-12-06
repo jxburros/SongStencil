@@ -1,3 +1,9 @@
 {
-  "diagnostics": []
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "code": "W-POLYPHONY",
+      "path": "intro/gtr/bar 1/@0"
+    }
+  ]
 }

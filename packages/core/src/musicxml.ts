@@ -2,7 +2,7 @@
 import { Frac } from "./fraction.js";
 import type { Ev, Position } from "./musicstring.js";
 import { instanceLyrics, type Resolved, type ResolvedBar } from "./resolve.js";
-import { parsePitch, midiOf, keyFifths, spellMidi } from "./pitch.js";
+import { parsePitch, midiOf, keyFifths, spellMidi, pitchToString, transposeSpelled, intervalFifths } from "./pitch.js";
 import { parseChordSymbol, chordIntervals } from "./chord.js";
 import { instrumentInfo, partStrings, DRUMS } from "./vocab.js";
 import { meterLength, type Song } from "./song.js";
@@ -73,10 +73,34 @@ function shapes(d: Frac): Shape[] {
   return out;
 }
 
-function pitchXml(p: string, octaveShift: number): string {
-  const q = parsePitch(p)!;
+/** Written pitch of a sounding pitch on a transposing instrument (§22.3). */
+function writtenPitch(p: string, tr: PartLayout["transpose"]): string {
+  if (!tr) return p;
+  const q = transposeSpelled(parsePitch(p)!, tr.chromatic, tr.diatonic) ?? spellMidi(midiOf(p) + tr.chromatic, "sharps");
+  return pitchToString(q);
+}
+
+function pitchXml(p: string, tr: PartLayout["transpose"]): string {
+  const q = parsePitch(writtenPitch(p, tr))!;
   const alter = { "": 0, n: 0, "#": 1, "##": 2, b: -1, bb: -2 }[q.acc] ?? 0;
-  return `<pitch><step>${q.letter}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${q.octave + octaveShift}</octave></pitch>`;
+  return `<pitch><step>${q.letter}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${q.octave}</octave></pitch>`;
+}
+
+/** The MusicXML <transpose> element: the interval from written to sounding pitch. */
+function transposeXml(tr: { chromatic: number; diatonic: number }): string {
+  const oct = Math.trunc(tr.diatonic / 7);
+  const d = tr.diatonic - 7 * oct;
+  const c = tr.chromatic - 12 * oct;
+  return `<transpose><diatonic>${-d}</diatonic><chromatic>${-c}</chromatic>${oct ? `<octave-change>${-oct}</octave-change>` : ""}</transpose>`;
+}
+
+/** Written key signature for a transposing part, kept within seven sharps or flats. */
+function writtenFifths(fifths: number, tr: PartLayout["transpose"]): number {
+  if (!tr) return fifths;
+  let f = fifths + intervalFifths(tr.chromatic, tr.diatonic);
+  while (f > 7) f -= 12;
+  while (f < -7) f += 12;
+  return f;
 }
 
 function accidentalXml(p: string): string {
@@ -104,7 +128,10 @@ function harmonyXml(symbol: string): string {
 
 interface PartLayout {
   part: any;
-  octaveShift: number; // written = sounding + 12 * shift
+  /** Sounding → written interval for transposing instruments (not octave clefs); null at concert pitch. */
+  transpose: { chromatic: number; diatonic: number } | null;
+  /** Two staves split at middle C (keyboards, harp, marimba). */
+  grand: boolean;
   clef: string;
   tab: boolean;
   strings: { tuning: string[]; capo: number; frets: number } | null;
@@ -140,18 +167,27 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
     const info = instrumentInfo(song, p.instrument);
     const strings = partStrings(song, p);
     const hasPositions = resolved.bars.some((b) => (b.parts[p.id]?.events ?? []).some((e: any) => e.position || e.positions));
-    const tab = !!strings && hasPositions && info.family !== "bass";
+    const tab = !!strings && hasPositions;
     // Octave-up instruments (§7.3) use an 8vb clef and sounding pitch: no <transpose>, so a notation
     // program reading the TAB staff's string and fret data gets the pitch those positions produce.
     const ottava = info.octaveUp ? "<clef-octave-change>-1</clef-octave-change>" : "";
+    const grand = !tab && !info.drums && info.staves === 2;
+    const clefs: Record<string, string> = {
+      treble: `<sign>G</sign><line>2</line>${ottava}`,
+      bass: `<sign>F</sign><line>4</line>${ottava}`,
+      alto: `<sign>C</sign><line>3</line>`,
+      tenor: `<sign>C</sign><line>4</line>`,
+      percussion: `<sign>percussion</sign>`,
+    };
     return {
       part: p,
-      octaveShift: 0,
-      clef: info.drums ? `<sign>percussion</sign>` : info.clef === "bass" ? `<sign>F</sign><line>4</line>${ottava}` : `<sign>G</sign><line>2</line>${ottava}`,
+      transpose: info.transpose && (info.transpose.chromatic || info.transpose.diatonic) ? info.transpose : null,
+      grand,
+      clef: grand ? clefs.treble : clefs[info.drums ? "percussion" : info.clef] ?? clefs.treble,
       tab,
       strings,
       drums: !!info.drums,
-      staves: tab ? 2 : 1,
+      staves: tab || grand ? 2 : 1,
     };
   });
 
@@ -172,7 +208,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
     const info = instrumentInfo(song, L.part.instrument);
     const id = `P${i + 1}`;
     out.push(`    <score-part id="${id}"><part-name>${esc(L.part.name)}</part-name>`);
-    out.push(`      <score-instrument id="${id}-I1"><instrument-name>${esc(L.part.name)}</instrument-name></score-instrument>`);
+    out.push(`      <score-instrument id="${id}-I1"><instrument-name>${esc(L.part.name)}</instrument-name>${info.sound ? `<instrument-sound>${info.sound}</instrument-sound>` : ""}</score-instrument>`);
     out.push(
       `      <midi-instrument id="${id}-I1"><midi-channel>${L.drums ? 10 : i + 1}</midi-channel><midi-program>${(L.part.render?.midi?.program ?? info.program) + 1}</midi-program></midi-instrument>`,
     );
@@ -208,7 +244,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
           report.push({ path: b.instance, category: "approximated", explanation: `MusicXML represents ${mode} with a minor key signature.` });
           mode = "minor";
         }
-        attrs.push(`<key><fifths>${keyFifths(b.key)}</fifths><mode>${mode}</mode></key>`);
+        attrs.push(`<key><fifths>${writtenFifths(keyFifths(b.key), L.transpose)}</fifths><mode>${mode}</mode></key>`);
         lastKey = k;
       }
       if (!b.partial && b.meter.sig !== lastSig) {
@@ -223,6 +259,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
       if (bi === 0) {
         if (L.staves > 1) attrs.push(`<staves>2</staves>`);
         attrs.push(`<clef number="1">${L.clef}</clef>`);
+        if (L.grand) attrs.push(`<clef number="2"><sign>F</sign><line>4</line></clef>`);
         if (L.tab) {
           attrs.push(`<clef number="2"><sign>TAB</sign><line>5</line></clef>`);
           const tuning = L.strings!.tuning;
@@ -235,7 +272,7 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
             .join("");
           attrs.push(`<staff-details number="2"><staff-lines>${tuning.length}</staff-lines>${st}${L.strings!.capo ? `<capo>${L.strings!.capo}</capo>` : ""}</staff-details>`);
         }
-        if (L.octaveShift) attrs.push(`<transpose><diatonic>0</diatonic><chromatic>0</chromatic><octave-change>-1</octave-change></transpose>`);
+        if (L.transpose) attrs.push(transposeXml(L.transpose));
       }
       if (attrs.length) out.push(`      <attributes>${attrs.join("")}</attributes>`);
       // directions: rehearsal marks and tempo on the top part
@@ -285,45 +322,50 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
       if (pi === 0) for (const c of b.chords) harmonyAt.set(c.at, c.symbol);
 
       const voices = [...new Set(evs.map((e) => e.voice ?? 1))].sort((a, c) => a - c);
-      const staffPasses = L.tab ? [1, 2] : [1];
-      let first = true;
-      for (const staff of staffPasses) {
-        for (const v of voices) {
-          if (!first) out.push(`      <backup><duration>${ticks(len)}</duration></backup>`);
-          first = false;
-          const xmlVoice = (staff - 1) * 4 + v;
-          const list = evs.filter((e) => (e.voice ?? 1) === v && e.type !== "dynamic").sort((a, c) => Frac.parse(a.at).cmp(Frac.parse(c.at)));
-          const dyns = evs.filter((e) => (e.voice ?? 1) === v && e.type === "dynamic");
-          let t = Frac.ZERO;
-          for (const [li, e] of list.entries()) {
-            const at = Frac.parse(e.at);
-            const nm = list[li + 1]?.mods ?? {};
-            const legatoNext = nm.hammer ? "hammer-on" : nm.pull ? "pull-off" : null;
-            if (staff === 1 && v === voices[0] && e.dur !== "grace") {
-              const end = at.add(Frac.parse(e.dur!));
-              for (const [hat, sym] of [...harmonyAt]) {
-                const h = Frac.parse(hat);
-                if (h.ge(at) && h.lt(end)) {
-                  const off = ticks(h.sub(at));
-                  out.push(`      ${harmonyXml(sym).replace("</harmony>", off ? `<offset>${off}</offset></harmony>` : "</harmony>")}`);
-                  harmonyAt.delete(hat);
-                }
+      const lanes = staffLanes(L, evs, voices, len);
+      const firstLaneOf = new Map<number, number>();
+      lanes.forEach((ln, i) => {
+        if (!firstLaneOf.has(ln.v)) firstLaneOf.set(ln.v, i);
+      });
+      const lyricDone = new Set<string>();
+      lanes.forEach((lane, laneIndex) => {
+        const { staff, v, list } = lane;
+        if (laneIndex > 0) out.push(`      <backup><duration>${ticks(len)}</duration></backup>`);
+        const xmlVoice = (staff - 1) * 4 + v;
+        const dyns = firstLaneOf.get(v) === laneIndex ? evs.filter((e) => (e.voice ?? 1) === v && e.type === "dynamic") : [];
+        for (const [li, e] of list.entries()) {
+          const at = Frac.parse(e.at);
+          const nm = list[li + 1]?.mods ?? {};
+          const legatoNext = nm.hammer ? "hammer-on" : nm.pull ? "pull-off" : null;
+          if (laneIndex === 0 && e.dur !== "grace") {
+            const end = at.add(Frac.parse(e.dur!));
+            for (const [hat, sym] of [...harmonyAt]) {
+              const h = Frac.parse(hat);
+              if (h.ge(at) && h.lt(end)) {
+                const off = ticks(h.sub(at));
+                out.push(`      ${harmonyXml(sym).replace("</harmony>", off ? `<offset>${off}</offset></harmony>` : "</harmony>")}`);
+                harmonyAt.delete(hat);
               }
             }
-            if (staff === 1) for (const d of dyns.filter((x) => x.at === e.at)) out.push(...dynamicXml(d.mark!, wedge));
-            if (e.dur === "grace") {
-              out.push(...noteXml(L, e, null, xmlVoice, staff, ticks, report, b, true, legatoNext));
-              continue;
-            }
-            const sy = staff === 1 && v === 1 ? sylAt.get(e.at) : undefined;
-            const lyric = sy ? { text: sy.endsWith("-") ? sy.slice(0, -1) : sy, syllabic: syllabic.get(e.at)! } : null;
-            out.push(...noteXml(L, e, lyric, xmlVoice, staff, ticks, report, b, false, legatoNext, incoming.has(`${bi}|${v}|${e.at}`)));
-            t = at.add(Frac.parse(e.dur!));
           }
-          void t;
-          if (staff === 1) for (const d of dyns.filter((x) => Frac.parse(x.at).eq(len))) out.push(...dynamicXml(d.mark!, wedge));
+          for (const d of dyns.filter((x) => x.at === e.at)) out.push(...dynamicXml(d.mark!, wedge));
+          if (e.dur === "grace") {
+            out.push(...noteXml(L, e, null, xmlVoice, staff, ticks, report, b, true, legatoNext));
+            continue;
+          }
+          // the syllable goes on the first staff where voice 1 sounds at this offset
+          let lyric: { text: string; syllabic: string } | null = null;
+          if (v === 1 && e.type !== "rest" && !lyricDone.has(e.at) && !(L.tab && staff === 2)) {
+            const sy = sylAt.get(e.at);
+            if (sy) {
+              lyric = { text: sy.endsWith("-") ? sy.slice(0, -1) : sy, syllabic: syllabic.get(e.at)! };
+              lyricDone.add(e.at);
+            }
+          }
+          out.push(...noteXml(L, e, lyric, xmlVoice, staff, ticks, report, b, false, legatoNext, incoming.has(`${bi}|${v}|${e.at}`)));
         }
-      }
+        for (const d of dyns.filter((x) => Frac.parse(x.at).eq(len))) out.push(...dynamicXml(d.mark!, wedge));
+      });
       // chord symbols at positions where the top part has no event start
       for (const [at, sym] of harmonyAt) {
         void at;
@@ -342,6 +384,62 @@ export function toMusicXml(song: Song, resolved: Resolved, partIds: string[]): {
   const tuplets = resolved.bars.some((b) => partIds.some((p) => (b.parts[p]?.events ?? []).some((e: any) => e.dur && e.dur !== "grace" && !Frac.parse(e.dur).isDyadic())));
   if (tuplets) report.push({ path: "song", category: "inferred", explanation: "Tuplet groupings are inferred from durations whose denominators are not powers of two." });
   return { text: out.join("\n") + "\n", report };
+}
+
+interface Lane {
+  staff: number;
+  v: number;
+  list: Ev[];
+}
+
+/**
+ * The voices of one bar, staff by staff. A tab part repeats every voice on the tab staff. A grand-staff
+ * part puts each voice on the treble staff, the bass staff or both, split at middle C, and fills an
+ * empty staff with a whole-bar rest.
+ */
+function staffLanes(L: PartLayout, evs: Ev[], voices: number[], len: Frac): Lane[] {
+  const byVoice = (v: number) => evs.filter((e) => (e.voice ?? 1) === v && e.type !== "dynamic").sort((a, c) => Frac.parse(a.at).cmp(Frac.parse(c.at)));
+  if (L.tab) return [1, 2].flatMap((staff) => voices.map((v) => ({ staff, v, list: byVoice(v) })));
+  if (!L.grand) return voices.map((v) => ({ staff: 1, v, list: byVoice(v) }));
+  const pitchesOf = (e: Ev): string[] => (e.type === "note" ? [e.pitch!] : e.type === "chord" || e.type === "symbol" ? e.pitches ?? [] : []);
+  const high = (p: string) => midiOf(p) >= 60;
+  const lanes: Lane[] = [];
+  const lower: Lane[] = [];
+  for (const v of voices) {
+    const list = byVoice(v);
+    const all = list.flatMap(pitchesOf);
+    const hasHigh = all.some(high);
+    const hasLow = all.some((p) => !high(p));
+    if (!hasLow) {
+      lanes.push({ staff: 1, v, list });
+      continue;
+    }
+    if (!hasHigh) {
+      lower.push({ staff: 2, v, list });
+      continue;
+    }
+    const half = (upper: boolean): Ev[] =>
+      list.flatMap((e) => {
+        const ps = pitchesOf(e);
+        if (!ps.length) return upper ? [e] : e.dur === "grace" ? [] : [{ ...e, type: "rest", mods: undefined } as Ev];
+        const keep = ps.filter((p) => high(p) === upper);
+        if (!keep.length) return e.dur === "grace" ? [] : [{ type: "rest", at: e.at, dur: e.dur, voice: e.voice } as Ev];
+        const c: Ev = { ...e, type: keep.length === 1 && e.type !== "symbol" ? "note" : e.type === "symbol" ? "symbol" : "chord" };
+        delete c.pitch;
+        delete c.positions;
+        if (c.type === "note") {
+          c.pitch = keep[0];
+          delete c.pitches;
+        } else c.pitches = keep;
+        return [c];
+      });
+    lanes.push({ staff: 1, v, list: half(true) });
+    lower.push({ staff: 2, v, list: half(false) });
+  }
+  const rest = (v: number): Ev => ({ type: "rest", at: "0", dur: len.toString(), voice: v, _measureRest: true });
+  if (!lanes.length) lanes.push({ staff: 1, v: 1, list: [rest(1)] });
+  if (!lower.length) lower.push({ staff: 2, v: 1, list: [rest(1)] });
+  return [...lanes, ...lower];
 }
 
 function barLen(b: ResolvedBar): Frac {
@@ -426,7 +524,7 @@ function noteXml(
   pieces.forEach((sh, k) => {
     const tieStart = !isRest && (k < pieces.length - 1 || m.tie);
     const tieStop = !isRest && (k > 0 || incomingTie);
-    const fullBarRest = isRest && pieces.length === 1 && e.at === "0" && b.parts[L.part.id]?.events?.filter((x: any) => (x.voice ?? 1) === (e.voice ?? 1) && x.type !== "dynamic").length === 1;
+    const fullBarRest = isRest && pieces.length === 1 && e.at === "0" && (e._measureRest === true || b.parts[L.part.id]?.events?.filter((x: any) => (x.voice ?? 1) === (e.voice ?? 1) && x.type !== "dynamic").length === 1);
     (isRest ? [{} as Head] : heads).forEach((h, hi) => {
       const parts: string[] = [];
       if (grace) parts.push(`<grace slash="yes"/>`);
@@ -436,14 +534,14 @@ function noteXml(
         const n = DRUMS[h.drum] ?? 38;
         const disp = spellMidi(n, 0);
         parts.push(`<unpitched><display-step>${disp.letter}</display-step><display-octave>${disp.octave}</display-octave></unpitched>`);
-      } else parts.push(pitchXml(h.pitch!, L.octaveShift));
+      } else parts.push(pitchXml(h.pitch!, L.transpose));
       if (!grace) parts.push(`<duration>${ticks(sh.dur)}</duration>`);
       if (tieStop) parts.push(`<tie type="stop"/>`);
       if (tieStart) parts.push(`<tie type="start"/>`);
       parts.push(`<voice>${voice}</voice>`);
       parts.push(`<type>${sh.type}</type>`);
       for (let d = 0; d < sh.dots; d++) parts.push("<dot/>");
-      if (!isRest && !h.drum && k === 0) parts.push(accidentalXml(h.pitch!));
+      if (!isRest && !h.drum && k === 0) parts.push(accidentalXml(writtenPitch(h.pitch!, L.transpose)));
       if ((sh as Shape).tuplet) parts.push(`<time-modification><actual-notes>${(sh as Shape).tuplet!.actual}</actual-notes><normal-notes>${(sh as Shape).tuplet!.normal}</normal-notes></time-modification>`);
       if (L.staves > 1) parts.push(`<staff>${staff}</staff>`);
       // notations

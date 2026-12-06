@@ -1,0 +1,57 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "import",
+  "source": "input.musicxml",
+  "songHash": "d58a02a0d3fd8dc09068b98ceafcfc4875a3ed9c48177faa0dcac9833781add7",
+  "outputs": [],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "voice"
+    ]
+  },
+  "entries": [
+    {
+      "path": "song",
+      "category": "inferred",
+      "explanation": "Repeats and jumps were unrolled: 6 written measures play as 10 bars."
+    },
+    {
+      "path": "*/voice",
+      "category": "inferred",
+      "explanation": "Voice is voice.lead (from name \"Voice\")."
+    },
+    {
+      "path": "section Section A",
+      "category": "inferred",
+      "explanation": "Measure 2 has no rehearsal mark; it is named \"Section A\"."
+    },
+    {
+      "path": "section Verse (2)",
+      "category": "inferred",
+      "explanation": "Measure 1 differs from the earlier \"Verse\"; it is a section of its own, \"Verse (2)\"."
+    },
+    {
+      "path": "section Section B",
+      "category": "inferred",
+      "explanation": "Measure 3 has no rehearsal mark; it is named \"Section B\"."
+    },
+    {
+      "path": "song",
+      "category": "inferred",
+      "explanation": "A chord symbol lasts until the next one, across bars that have none."
+    }
+  ],
+  "summary": {
+    "parts": 1,
+    "sections": 5,
+    "instances": 7,
+    "bars": 8,
+    "notes": 12,
+    "positionsSupplied": 0,
+    "positionsPreserved": 0,
+    "techniques": {}
+  }
+}

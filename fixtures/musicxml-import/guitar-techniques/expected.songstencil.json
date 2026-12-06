@@ -1,0 +1,62 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Technique Study",
+    "composers": [
+      "Song Stencil project"
+    ],
+    "copyright": "CC0"
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 96,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "lead",
+      "name": "Lead",
+      "instrument": "guitar.electric"
+    }
+  ],
+  "sections": [
+    {
+      "id": "lick",
+      "name": "Lick",
+      "bars": 2,
+      "chords": [
+        "Em:1",
+        "Em:1"
+      ],
+      "parts": {
+        "lead": {
+          "bars": [
+            "!mf A5:1/4(bend=0>2>0)@s1f17 G5:1/4(bend=1)@s1f15 E5:1/8@s2f17 F#5:1/8(hammer)@s2f19 E5:1/4(vib,pull)@s2f17",
+            "E2:1/8(pm)@s6f0 E2:1/8(pm)@s6f0 B2:1/8(slide)@s5f2 D3:1/8@s5f5 E4:1/4(harm=natural)@s6f12 A2:1/8(dead)@s5f0 [E2@s6f0 B2@s5f2 E3@s4f2]:1/8(acc,letring)"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "lick.1",
+      "section": "lick"
+    }
+  ],
+  "provenance": [
+    {
+      "target": "*/lead",
+      "author": "import:musicxml",
+      "note": "instrument guitar.electric inferred from sound pluck.guitar.electric"
+    }
+  ]
+}

@@ -153,3 +153,28 @@ export function transposePitch(p: Pitch, by: number, spelling: "key" | "sharps" 
   if (spelling === "keep") return spellMidi(midi, p.acc.startsWith("b") ? "flats" : "sharps");
   return spellMidi(midi, spelling === "key" ? fifths : spelling);
 }
+
+/**
+ * Moves a spelled pitch by an interval given as letter steps and semitones (a B♭ clarinet's written
+ * part is the sounding part moved by 1 step, 2 semitones). Returns null when the result would need
+ * more than a double sharp or double flat.
+ */
+export function transposeSpelled(p: Pitch, chromatic: number, diatonic: number): Pitch | null {
+  const li = LETTERS.indexOf(p.letter) + diatonic;
+  const letter = LETTERS[((li % 7) + 7) % 7];
+  const octave = p.octave + Math.floor(li / 7);
+  const target = midiOf(p) + chromatic;
+  const natural = 12 * (octave + 1) + LETTER_PC[letter];
+  const acc = { "-2": "bb", "-1": "b", "0": "", "1": "#", "2": "##" }[String(target - natural)];
+  if (acc === undefined) return null;
+  return { letter, acc, octave };
+}
+
+/** Key-signature change (in fifths) produced by transposing by an interval of letter steps and semitones. */
+export function intervalFifths(chromatic: number, diatonic: number): number {
+  const d = ((diatonic % 7) + 7) % 7;
+  const octaves = Math.floor(diatonic / 7);
+  const BASE_FIFTHS = [0, 2, 4, -1, 1, 3, 5];
+  const BASE_SEMIS = [0, 2, 4, 5, 7, 9, 11];
+  return BASE_FIFTHS[d] + 7 * (chromatic - 12 * octaves - BASE_SEMIS[d]);
+}

@@ -1,0 +1,106 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Band Check"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 110,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "clarinet-in-bb",
+      "name": "Clarinet in B♭",
+      "instrument": "woodwinds.clarinet"
+    },
+    {
+      "id": "piano",
+      "name": "Piano",
+      "instrument": "piano"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "instrument": "bass.electric"
+    },
+    {
+      "id": "drums",
+      "name": "Drums",
+      "instrument": "drums.kit"
+    }
+  ],
+  "sections": [
+    {
+      "id": "section-a",
+      "name": "Section A",
+      "bars": 2,
+      "chords": [
+        "C:1",
+        "G7:1"
+      ],
+      "parts": {
+        "clarinet-in-bb": {
+          "bars": [
+            "C5:1/4(stac) D5:1/4(legato) E5:1/4(legato) F5:1/4",
+            "G5:1(fermata)"
+          ]
+        },
+        "piano": {
+          "bars": [
+            "G5:1/2 E5:1/2 // [C3 E4 G4]:1",
+            "F5:1 // [G2 B4 D5]:1"
+          ]
+        },
+        "bass": {
+          "bars": [
+            "C2:1/2 G2:1/2",
+            "G1:1/2 R:1/2"
+          ]
+        },
+        "drums": {
+          "bars": [
+            "!f [kick hh.closed]:1/4 snare:1/4(acc) kick:1/4 snare:1/4",
+            "kick:1"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "section-a.1",
+      "section": "section-a"
+    }
+  ],
+  "provenance": [
+    {
+      "target": "*/clarinet-in-bb",
+      "author": "import:musicxml",
+      "note": "instrument woodwinds.clarinet inferred from name \"Clarinet in B♭ / B♭ Clarinet\""
+    },
+    {
+      "target": "*/piano",
+      "author": "import:musicxml",
+      "note": "instrument piano inferred from name \"Piano\""
+    },
+    {
+      "target": "*/bass",
+      "author": "import:musicxml",
+      "note": "instrument bass.electric inferred from name \"Bass / Electric Bass\""
+    },
+    {
+      "target": "*/drums",
+      "author": "import:musicxml",
+      "note": "instrument drums.kit inferred from name \"Drums / Bass Drum 1 / Acoustic Snare / Closed Hi-Hat\""
+    }
+  ]
+}

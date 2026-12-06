@@ -1,7 +1,7 @@
 {
   "songstencil": "0.1",
   "meta": {
-    "title": "A chord symbol the guitar table has no voicing for"
+    "title": "A chord symbol no guitar voicing can hold"
   },
   "global": {
     "key": {
@@ -29,12 +29,12 @@
       "name": "Intro",
       "bars": 1,
       "chords": [
-        "Em11:1"
+        "C13#11:1"
       ],
       "parts": {
         "gtr": {
           "bars": [
-            "{Em11}:1"
+            "{C13#11}:1"
           ]
         }
       }

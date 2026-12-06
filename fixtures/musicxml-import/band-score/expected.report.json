@@ -1,0 +1,70 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "import",
+  "source": "input.musicxml",
+  "songHash": "e0ac6bcb7ff2531389005dcb6746add9eeef3fd08ad743a5a4d45b37a6ec8034",
+  "outputs": [],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "clarinet-in-bb",
+      "piano",
+      "bass",
+      "drums"
+    ]
+  },
+  "entries": [
+    {
+      "path": "*/clarinet-in-bb",
+      "category": "inferred",
+      "explanation": "Clarinet in B♭ is woodwinds.clarinet (from name \"Clarinet in B♭ / B♭ Clarinet\")."
+    },
+    {
+      "path": "*/piano",
+      "category": "inferred",
+      "explanation": "Piano is piano (from name \"Piano\")."
+    },
+    {
+      "path": "*/piano",
+      "category": "inferred",
+      "explanation": "The notes of the lower staff join the upper staff's voice they keep time with."
+    },
+    {
+      "path": "*/bass",
+      "category": "inferred",
+      "explanation": "Bass is bass.electric (from name \"Bass / Electric Bass\")."
+    },
+    {
+      "path": "*/drums",
+      "category": "inferred",
+      "explanation": "Drums is drums.kit (from name \"Drums / Bass Drum 1 / Acoustic Snare / Closed Hi-Hat\")."
+    },
+    {
+      "path": "section Section A",
+      "category": "inferred",
+      "explanation": "Measures 1–2 have no rehearsal mark; they are named \"Section A\"."
+    },
+    {
+      "path": "song",
+      "category": "inferred",
+      "explanation": "A chord symbol lasts until the next one, across bars that have none."
+    }
+  ],
+  "summary": {
+    "parts": 4,
+    "sections": 1,
+    "instances": 1,
+    "bars": 2,
+    "notes": 23,
+    "positionsSupplied": 0,
+    "positionsPreserved": 0,
+    "techniques": {
+      "stac": 1,
+      "legato": 2,
+      "acc": 1,
+      "fermata": 1
+    }
+  }
+}
