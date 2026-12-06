@@ -1,0 +1,2183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/jxburros/SongStencil/main/spec/songstencil-0.1.schema.json",
+  "title": "Song Stencil song file, v0.1 (draft)",
+  "description": "JSON Schema for a `.songstencil.json` song file, Song Stencil spec v0.1 (draft). This is validation stage 2 (Schema, §18.1): object shapes, required keys, integer-only numbers (§3.1), simple lexical patterns, and rejection of unknown non-`x-` keys. It does not check music-string, chord-symbol, lyric or path grammars (stage 3), references (stage 4), bar counts, bar sums or completeness (stage 5), or musical sanity (stage 6). Where the spec text and this schema disagree, the spec wins.",
+  "type": "object",
+  "$ref": "#/$defs/xKeys",
+  "properties": {
+    "songstencil": {
+      "description": "§4 / §21 spec version `major.minor` the file was written against (`\"0.1\"`). Refusing a newer major version (E-VERSION) is a reader concern.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "global": {
+      "$ref": "#/$defs/global"
+    },
+    "definitions": {
+      "$ref": "#/$defs/definitions"
+    },
+    "parts": {
+      "description": "§4 every part in the song, at least one; order is score order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/part"
+      }
+    },
+    "sections": {
+      "description": "§4 section definitions, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "arrangement": {
+      "description": "§4 / §8.3 ordered instances, at least one (E-ARRANGEMENT-EMPTY).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/instance"
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/annotation"
+      }
+    },
+    "locks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lock"
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/provenance"
+      }
+    }
+  },
+  "required": ["songstencil", "meta", "global", "parts", "sections", "arrangement"],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "xKeys": {
+      "description": "§20.1 / §4: any object MAY carry `x-<vendor>` keys whose vendor slug is lowercase letters, digits and `-`; the value is any JSON and is owned by that vendor. Referenced from every closed object together with `unevaluatedProperties: false`, so unknown non-`x-` keys (and malformed `x-` keys such as `x-Acme` or `x-acme.foo`) are rejected (§18.1 stage 2).",
+      "type": "object",
+      "patternProperties": {
+        "^x-[a-z0-9-]+$": true
+      }
+    },
+    "fraction": {
+      "description": "§5.1 fraction: \"n/d\" or \"n\", integer n ≥ 0, integer d ≥ 1. Readers accept unreduced fractions (\"2/4\"); decimals, signs, spaces and zero denominators are invalid (E-FRACTION). The 2^31 denominator limit on arithmetic results is not a schema concern.",
+      "type": "string",
+      "pattern": "^[0-9]+(/0*[1-9][0-9]*)?$"
+    },
+    "positiveFraction": {
+      "description": "A §5.1 fraction whose value is greater than zero. Used where a zero value has no meaning (pickup length, tempo, beat unit, pattern grid, swing unit and ratio, scale factor).",
+      "type": "string",
+      "pattern": "^0*[1-9][0-9]*(/0*[1-9][0-9]*)?$"
+    },
+    "signedFraction": {
+      "description": "A §5.1 fraction with an optional leading sign, for quantities the spec calls signed: `shift.by` (§15.2) and `render.offset` (§16.6, negative = ahead of the beat). A leading `+` is accepted (the spec does not forbid it); decimals are still invalid.",
+      "type": "string",
+      "pattern": "^[-+]?[0-9]+(/0*[1-9][0-9]*)?$"
+    },
+    "duration": {
+      "description": "§10.2 `dur`: a §5.1 fraction, or \"grace\" for a grace note with no written time (§9.3).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/fraction"
+        },
+        {
+          "type": "string",
+          "const": "grace"
+        }
+      ]
+    },
+    "pitch": {
+      "description": "§6.1 pitch: letter, optional accidental (`#`, `##`, `b`, `bb`, `n`), octave -1…9, at sounding pitch. The MIDI 0–127 range check (E-PITCH-RANGE) is validation stage 3.",
+      "type": "string",
+      "pattern": "^[A-G](##|#|bb|b|n)?(-1|[0-9])$"
+    },
+    "pitchClass": {
+      "description": "§6.2 pitch class: letter plus optional accidental, no octave. `n` is accepted because §6.1 lists it among accidentals.",
+      "type": "string",
+      "pattern": "^[A-G](##|#|bb|b|n)?$"
+    },
+    "dynamicLevel": {
+      "description": "§11.4 dynamic levels, quietest first.",
+      "type": "string",
+      "enum": ["pp", "p", "mp", "mf", "f", "ff", "fff"]
+    },
+    "partId": {
+      "description": "§7.1 part id: lowercase letters, digits and `-`, starting with a letter, at most 32 characters. `chords` and `lyrics` are reserved part names in paths (§13.1) and are therefore not valid part ids.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$",
+      "not": {
+        "enum": ["chords", "lyrics"]
+      }
+    },
+    "sectionId": {
+      "description": "§8.1 section id: same rules as part ids (§7.1) and MUST NOT contain `.` (which the slug alphabet already excludes).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "instanceId": {
+      "description": "§8.3 instance id `<section id>.<n>`, n ≥ 1. That the prefix equals the instance's `section` and that n counts appearances in order (E-INSTANCE-ID) are checked in later stages.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}\\.[1-9][0-9]*$"
+    },
+    "tagSlug": {
+      "description": "§13.2 tag: lowercase letters, digits, `-`, `_`, starting with a letter, at most 48 characters; written without `#` in JSON. Uniqueness (E-TAG-DUP) is a later stage.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,47}$"
+    },
+    "positionString": {
+      "description": "Compact string/fret position `s<string>f<fret>` as used in voicing `positions` (§16.5, §10.3). Whether it produces the right pitch (E-POSITION) is a later stage.",
+      "type": "string",
+      "pattern": "^s[1-9][0-9]*f[0-9]+$"
+    },
+    "path": {
+      "description": "§13.1 path or §13.3 selector (`chorus.2/lead/bar 2/@1/4`, `verse.*/gtr`, `#hook-peak`). The path grammar is validation stage 3 (Grammar) and resolution is stage 4 (References); the schema only requires a non-empty string.",
+      "type": "string",
+      "minLength": 1
+    },
+    "musicString": {
+      "description": "§9 compact music string for one bar of one part (or a §9.8 bar shorthand such as `R`, `R*4`, `%`, `%*2`), or a harmony-track bar of bare chord symbols (§9.6). Its grammar, vocabularies and bar sums are validation stages 3–5, not the schema.",
+      "type": "string"
+    },
+    "musicBar": {
+      "description": "§10.1: anywhere a music string is allowed a writer MAY put an expanded bar `{ \"events\": [ … ] }` instead; a file MAY mix forms bar by bar.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/musicString"
+        },
+        {
+          "$ref": "#/$defs/expandedBar"
+        }
+      ]
+    },
+    "author": {
+      "description": "§4.3 provenance author: `human`, or `ai:<provider>` optionally followed by `:<model>`. Also accepts `import:<format>` because §22.2 requires MIDI import to write `author: \"import:midi\"`, which §4.3's list does not mention. Provider, model and format slugs are not further constrained by the spec.",
+      "type": "string",
+      "pattern": "^(human|ai:[^\\s:]+(:\\S+)?|import:[^\\s:]+)$"
+    },
+    "key": {
+      "description": "§6.2 key. Either a tonic pitch class with a mode, or `{ \"tonic\": null, \"mode\": \"none\" }` for a passage with no signature meaning (no Roman numerals computed).",
+      "type": "object",
+      "oneOf": [
+        {
+          "description": "Tonal key.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "tonic": {
+              "$ref": "#/$defs/pitchClass"
+            },
+            "mode": {
+              "description": "§6.2 mode. `major` = `ionian` and `minor` = `aeolian` for analysis.",
+              "type": "string",
+              "enum": ["major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian", "locrian", "harmonic-minor", "melodic-minor"]
+            }
+          },
+          "required": ["tonic", "mode"],
+          "unevaluatedProperties": false
+        },
+        {
+          "description": "Key with no signature meaning (§6.2).",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "tonic": {
+              "type": "null"
+            },
+            "mode": {
+              "type": "string",
+              "const": "none"
+            }
+          },
+          "required": ["tonic", "mode"],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "meter": {
+      "description": "§5.2 meter.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "sig": {
+          "description": "`<beats>/<unit>`, beats ≥ 1, unit a power of two from 1 to 64. Written as the time signature, not reduced (`4/4`, `6/8`).",
+          "type": "string",
+          "pattern": "^[1-9][0-9]*/(1|2|4|8|16|32|64)$"
+        },
+        "groups": {
+          "description": "Optional beat groupings in `unit` counts; MUST sum to `beats` (checked in a later stage).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": ["sig"],
+      "unevaluatedProperties": false
+    },
+    "tempo": {
+      "description": "§5.4 tempo.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "bpm": {
+          "description": "Beats per minute: an integer, or a fraction string for non-integer tempos (`\"181/2\"` = 90.5). Must be greater than zero (interpretation: a zero tempo cannot be integrated, §5.4).",
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "$ref": "#/$defs/positiveFraction"
+            }
+          ]
+        },
+        "unit": {
+          "description": "Beat note the bpm counts. Default `\"1/4\"`.",
+          "$ref": "#/$defs/positiveFraction"
+        }
+      },
+      "required": ["bpm"],
+      "unevaluatedProperties": false
+    },
+    "sectionPosition": {
+      "description": "§5.3 section position: section bar (1-based; 0 addresses a pickup bar, §5.5) and offset fraction within it.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "bar": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "$ref": "#/$defs/fraction"
+        }
+      },
+      "required": ["bar", "offset"],
+      "unevaluatedProperties": false
+    },
+    "ramp": {
+      "description": "§5.4 tempo ramp: linear in bpm from the tempo in effect at `at` to the new tempo, reached at `until`.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "until": {
+          "$ref": "#/$defs/sectionPosition"
+        },
+        "curve": {
+          "description": "`linear` is the only curve in v0.1 (and the implied value when omitted).",
+          "type": "string",
+          "const": "linear"
+        }
+      },
+      "required": ["until"],
+      "unevaluatedProperties": false
+    },
+    "sectionEvent": {
+      "description": "§8.2 section event: one change of meter, key or tempo at a section position. A ramp is allowed only with a tempo change. Meter-at-offset-0 (E-METER-OFFSET), ordering and duplicate checks are later stages.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "at": {
+          "$ref": "#/$defs/sectionPosition"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "tempo": {
+          "$ref": "#/$defs/tempo"
+        },
+        "ramp": {
+          "$ref": "#/$defs/ramp"
+        }
+      },
+      "required": ["at"],
+      "oneOf": [
+        {
+          "properties": {
+            "meter": true
+          },
+          "required": ["meter"]
+        },
+        {
+          "properties": {
+            "key": true
+          },
+          "required": ["key"]
+        },
+        {
+          "properties": {
+            "tempo": true
+          },
+          "required": ["tempo"]
+        }
+      ],
+      "dependentRequired": {
+        "ramp": ["tempo"]
+      },
+      "unevaluatedProperties": false
+    },
+    "position": {
+      "description": "§10.2 / §17.1 string and fret position of a note. `string` 1 is the highest string (§7.3); `fret` is relative to the capo. `auto: true` marks a resolver-chosen position (`?` in compact form).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "string": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fret": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "auto": {
+          "type": "boolean"
+        }
+      },
+      "required": ["string", "fret"],
+      "unevaluatedProperties": false
+    },
+    "positions": {
+      "description": "§10.2 `positions`: array aligned with the chord's `pitches`. Interpretation: an entry MAY be `null` for a chord member with no authored position, because compact form allows positions on only some notes in a set (§10.3).",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/position"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "modValue": {
+      "description": "§10.2 modifier value: flag → `true`; valued → number (integer, §3.1), string (fraction, slug, …) or array (point lists such as `bend`: `[0, 2, 0]`).",
+      "anyOf": [
+        {
+          "type": "boolean",
+          "const": true
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "mods": {
+      "description": "§10.2 expanded `mods` object, keyed by modifier name (§11 vocabularies or custom `x-<vendor>.<name>` definitions). Vocabulary membership (E-VOCAB) and per-modifier value shapes are validation stage 3. Bare `x-<vendor>` keys are extension data (§20.1).",
+      "type": "object",
+      "patternProperties": {
+        "^x-[a-z0-9-]+$": true
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/modValue"
+      }
+    },
+    "eventNote": {
+      "description": "§10.2 note event.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "note"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        },
+        "pitch": {
+          "$ref": "#/$defs/pitch"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        }
+      },
+      "required": ["type", "at", "dur", "pitch"],
+      "unevaluatedProperties": false
+    },
+    "eventChord": {
+      "description": "§10.2 chord event (simultaneous notes).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "chord"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        },
+        "pitches": {
+          "description": "Pitches low to high.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pitch"
+          }
+        },
+        "positions": {
+          "$ref": "#/$defs/positions"
+        }
+      },
+      "required": ["type", "at", "dur", "pitches"],
+      "unevaluatedProperties": false
+    },
+    "eventRest": {
+      "description": "§10.2 rest event.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "rest"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        }
+      },
+      "required": ["type", "at", "dur"],
+      "unevaluatedProperties": false
+    },
+    "eventSymbol": {
+      "description": "§10.2 chord-symbol event, rendered through the part's voicing and pattern (§9.2). `positions` is allowed because §10.2 permits it on \"fingered symbols\"; the spec does not say what it aligns with for a symbol (no `pitches` field), so its length is unconstrained.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "symbol"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        },
+        "symbol": {
+          "description": "§6.3 chord symbol; grammar is validation stage 3.",
+          "type": "string"
+        },
+        "positions": {
+          "$ref": "#/$defs/positions"
+        }
+      },
+      "required": ["type", "at", "dur", "symbol"],
+      "unevaluatedProperties": false
+    },
+    "eventDrum": {
+      "description": "§10.2 drum hit.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "drum"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        },
+        "drum": {
+          "description": "§9.7 drum name (vocabulary checked in stage 3).",
+          "type": "string"
+        }
+      },
+      "required": ["type", "at", "dur", "drum"],
+      "unevaluatedProperties": false
+    },
+    "eventDrumset": {
+      "description": "§10.2 drum set (simultaneous hits).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "drumset"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "dur": {
+          "$ref": "#/$defs/duration"
+        },
+        "drums": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["type", "at", "dur", "drums"],
+      "unevaluatedProperties": false
+    },
+    "eventDynamic": {
+      "description": "§10.2 / §9.9 dynamic mark: zero-length, no `dur`.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "type": {
+          "const": "dynamic"
+        },
+        "at": {
+          "description": "Offset in the bar (§5.3).",
+          "$ref": "#/$defs/fraction"
+        },
+        "voice": {
+          "description": "Voice number, default 1 (§9.4).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mods": {
+          "$ref": "#/$defs/mods"
+        },
+        "tag": {
+          "$ref": "#/$defs/tagSlug"
+        },
+        "mark": {
+          "type": "string",
+          "enum": ["pp", "p", "mp", "mf", "f", "ff", "fff", "cresc", "dim", "sfz"]
+        }
+      },
+      "required": ["type", "at", "mark"],
+      "unevaluatedProperties": false
+    },
+    "event": {
+      "description": "§10.2 event object, discriminated by `type`. Gaps, overlaps and bar sums are later stages.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["note", "chord", "rest", "symbol", "drum", "drumset", "dynamic"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "note"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventNote"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "chord"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventChord"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "rest"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventRest"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "symbol"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventSymbol"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "drum"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventDrum"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "drumset"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventDrumset"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "dynamic"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/eventDynamic"
+          }
+        }
+      ]
+    },
+    "expandedBar": {
+      "description": "§10.1 expanded bar: the normative spelling of one bar of one part.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      },
+      "required": ["events"],
+      "unevaluatedProperties": false
+    },
+    "renderRuleKeys": {
+      "description": "§16 render rule keys shared by part `render` (§7.1), section-part `defaults` (§8.1) and the `set` operation's `render` (§15.2). Every key has a spec default (§16.1).",
+      "type": "object",
+      "properties": {
+        "velocity": {
+          "description": "§16.2 dynamics → MIDI velocity map. Defaults pp 33, p 49, mp 64, mf 80, f 96, ff 112, fff 124; a partial map overrides only the listed levels.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "pp": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "p": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "mp": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "mf": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "f": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "ff": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            },
+            "fff": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 127
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "gate": {
+          "description": "§16.3 sounding length as a fraction of the written duration. Default `9/10`.",
+          "$ref": "#/$defs/fraction"
+        },
+        "grace": {
+          "description": "§16.3 grace-note length taken from the following note. Default `1/32`.",
+          "$ref": "#/$defs/fraction"
+        },
+        "fermata": {
+          "description": "§16.3 fermata duration multiplier. Default `2`.",
+          "$ref": "#/$defs/fraction"
+        },
+        "swing": {
+          "description": "§16.6 swing: within each pair of `unit` notes the off-beat starts late so the pair's lengths are in `ratio`. Off by default.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "unit": {
+              "$ref": "#/$defs/positiveFraction"
+            },
+            "ratio": {
+              "description": "Pair length ratio as a fraction (`2/1` triplet swing, `3/2` light).",
+              "$ref": "#/$defs/positiveFraction"
+            }
+          },
+          "required": ["unit", "ratio"],
+          "unevaluatedProperties": false
+        },
+        "offset": {
+          "description": "§16.6 constant onset shift; negative = ahead of the beat. Default `0`.",
+          "$ref": "#/$defs/signedFraction"
+        },
+        "humanize": {
+          "description": "§16.6 humanize: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`, seeded per §16.7. Off by default. Interpretation: the amount names `light`, `medium`, `heavy` are also accepted, because the `humanize` operation (§15.2) \"sets the render rule\" with only an `amount`.",
+          "anyOf": [
+            {
+              "description": "Explicit humanize amounts.",
+              "type": "object",
+              "$ref": "#/$defs/xKeys",
+              "properties": {
+                "timing": {
+                  "$ref": "#/$defs/fraction"
+                },
+                "velocity": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "unevaluatedProperties": false
+            },
+            {
+              "type": "string",
+              "enum": ["light", "medium", "heavy"]
+            }
+          ]
+        },
+        "pattern": {
+          "description": "§16.4 pattern id: a `definitions.patterns` key or a spec default (`strum4`, `block`). Resolution is stage 4.",
+          "type": "string",
+          "minLength": 1
+        },
+        "voicing": {
+          "description": "§16.5 voicing id from `definitions.voicings`. Resolution is stage 4.",
+          "type": "string",
+          "minLength": 1
+        },
+        "keyswitch": {
+          "description": "§16.8 optional keyswitches keyed by technique name (`pm`, `dead`, `harm`, or a custom `x-<vendor>.<name>`), e.g. `render.keyswitch.pm`. Interpretation (shape not specified): the value is a MIDI note number 0–127 or a §6.1 pitch.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 127
+              },
+              {
+                "$ref": "#/$defs/pitch"
+              }
+            ]
+          }
+        },
+        "midi": {
+          "description": "§16.9 / §22.1 MIDI export settings.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "program": {
+              "description": "General MIDI program, 0-based as in §22.1 (piano 0, guitar.electric 27). Overrides the instrument default.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 127
+            },
+            "channel": {
+              "description": "First MIDI channel, 1-based (channel 10 is drums, §16.9, §23.3). Default: the next free channel(s), skipping 10.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            },
+            "channelMode": {
+              "description": "§16.9: `single` (default for non-stringed parts) or `per-string` (one channel per string).",
+              "type": "string",
+              "enum": ["single", "per-string"]
+            }
+          },
+          "unevaluatedProperties": false
+        }
+      }
+    },
+    "render": {
+      "description": "§16 render rules object (part `render`, §7.1).",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/xKeys"
+        },
+        {
+          "$ref": "#/$defs/renderRuleKeys"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "sectionPartDefaults": {
+      "description": "§8.1 section-part `defaults`: render and expression defaults for one part in one section — `dynamics` plus any §16 render rule key (`pattern`, `voicing`, …). Cascade level 4 (§14.1).",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/xKeys"
+        },
+        {
+          "$ref": "#/$defs/renderRuleKeys"
+        }
+      ],
+      "properties": {
+        "dynamics": {
+          "$ref": "#/$defs/dynamicLevel"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "patternDef": {
+      "description": "§16.4 strum or pick pattern. Steps use the §11.5 symbols; their grammar is stage 3.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["strum", "pick"]
+        },
+        "grid": {
+          "description": "Step length.",
+          "$ref": "#/$defs/positiveFraction"
+        },
+        "steps": {
+          "description": "Space-separated step symbols (§11.5), one per step.",
+          "type": "string"
+        },
+        "spread": {
+          "description": "Time between adjacent strings in a strum (whole-note fraction).",
+          "$ref": "#/$defs/fraction"
+        },
+        "accent": {
+          "description": "1-based step numbers played at velocity +12.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "required": ["kind", "grid", "steps"],
+      "unevaluatedProperties": false
+    },
+    "voicingDef": {
+      "description": "§16.5 voicing: a chord symbol plus either fretted `positions` (stringed parts) or `pitches` (keyboard voicings), not both. Chord-tone checks are a later stage.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "chord": {
+          "description": "§6.3 chord symbol (grammar is stage 3).",
+          "type": "string"
+        },
+        "positions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/positionString"
+          }
+        },
+        "pitches": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pitch"
+          }
+        }
+      },
+      "required": ["chord"],
+      "oneOf": [
+        {
+          "properties": {
+            "positions": true
+          },
+          "required": ["positions"]
+        },
+        {
+          "properties": {
+            "pitches": true
+          },
+          "required": ["pitches"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "customModifierDef": {
+      "description": "§20.2 custom articulation or technique.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "render": {
+          "description": "Custom render rule. Interpretation: its contents are not specified (the §20.2 example uses `velocityCurve`, which is not a §16 key), so any object is accepted here.",
+          "type": "object"
+        },
+        "fallback": {
+          "description": "A standard articulation or technique name, or `none`, used by tools that cannot apply `render` (vocabulary is checked in stage 3).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["fallback"],
+      "unevaluatedProperties": false
+    },
+    "stringsSpec": {
+      "description": "§7.3 strings: tuning, capo and fret count. All fields optional here because a standard instrument (§7.2) supplies defaults; interpretation, since §7.1 only says \"stringed only\".",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "tuning": {
+          "description": "Open-string sounding pitches, lowest string first.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/pitch"
+          }
+        },
+        "capo": {
+          "description": "Capo fret, 0 = none (default).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "frets": {
+          "description": "Highest playable fret above the nut.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "range": {
+      "description": "§7.1 playable low/high sounding pitches.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/pitch"
+        },
+        {
+          "$ref": "#/$defs/pitch"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "instrumentDef": {
+      "description": "§20.2 custom instrument. MUST declare a standard `base` instrument (§7.2). `lyrics: true` lets parts using it carry lyrics (§12.1). The spec mentions custom drum-kit remaps (§7.4) without defining their shape, so no field is defined for them; vendors can use `x-` keys.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "base": {
+          "description": "Standard instrument id (§7.2); checked in stage 3/4.",
+          "type": "string",
+          "minLength": 1
+        },
+        "strings": {
+          "$ref": "#/$defs/stringsSpec"
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        },
+        "lyrics": {
+          "type": "boolean"
+        }
+      },
+      "required": ["base"],
+      "unevaluatedProperties": false
+    },
+    "definitions": {
+      "description": "§4 / §11 / §16 / §20 reusable custom vocabulary. In every map, a key of the exact form `x-<vendor>` (no dot) is extension data (§20.1); every other key is a definition name. Custom articulation and technique names MUST be `x-<vendor>.<name>` (e.g. `x-jx.swell`, §20.2).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "tags": {
+          "description": "§13.2 range tags: tag slug → path. Interpretation: names beginning `x-` are excluded because they are indistinguishable from `x-<vendor>` extension keys.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true,
+            "^(?!x-)[a-z][a-z0-9_-]{0,47}$": {
+              "$ref": "#/$defs/path"
+            }
+          },
+          "additionalProperties": false
+        },
+        "patterns": {
+          "description": "§16.4 named patterns; ids need no prefix (§20.2).",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/patternDef"
+          }
+        },
+        "voicings": {
+          "description": "§16.5 named voicings; ids need no prefix (§20.2).",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/voicingDef"
+          }
+        },
+        "articulations": {
+          "description": "§20.2 custom articulations, named `x-<vendor>.<name>`.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true,
+            "^x-[a-z0-9-]+\\.\\S+$": {
+              "$ref": "#/$defs/customModifierDef"
+            }
+          },
+          "additionalProperties": false
+        },
+        "techniques": {
+          "description": "§20.2 custom techniques, named `x-<vendor>.<name>`.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true,
+            "^x-[a-z0-9-]+\\.\\S+$": {
+              "$ref": "#/$defs/customModifierDef"
+            }
+          },
+          "additionalProperties": false
+        },
+        "instruments": {
+          "description": "§20.2 custom instruments (e.g. `x-jx.baritone-gtr`). The spec prefixes its example but does not require a prefix for instruments.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/instrumentDef"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "part": {
+      "description": "§7.1 part: one line of music running through the whole song. Array order is score order.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/partId"
+        },
+        "name": {
+          "description": "Display name for scores and track names.",
+          "type": "string"
+        },
+        "instrument": {
+          "description": "Instrument id from §7.2 or a `definitions.instruments` key (checked in stage 3/4).",
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "enum": ["lead", "rhythm", "bass", "harmony", "melody", "vocal-lead", "vocal-backing", "drums", "percussion", "pad", "fx"]
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        },
+        "strings": {
+          "$ref": "#/$defs/stringsSpec"
+        },
+        "render": {
+          "$ref": "#/$defs/render"
+        }
+      },
+      "required": ["id", "name", "instrument"],
+      "unevaluatedProperties": false
+    },
+    "sectionPart": {
+      "description": "§8.1 section part entry: `\"tacet\"` (rests for the whole section, pickup included) or an object.",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "tacet"
+        },
+        {
+          "description": "Section part content.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "defaults": {
+              "$ref": "#/$defs/sectionPartDefaults"
+            },
+            "pickup": {
+              "description": "Music string for bar 0; required when the section declares a pickup (E-PICKUP-MISSING, stage 5).",
+              "$ref": "#/$defs/musicBar"
+            },
+            "bars": {
+              "description": "Music strings covering exactly the section's `bars` (§9.8 shorthands count as several; E-BAR-COUNT is stage 5).",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/musicBar"
+              }
+            }
+          },
+          "required": ["bars"],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "lyricPart": {
+      "description": "§12.1 lyrics for one vocal part in a section. Syllable grammar (§12.2) is stage 3; counts against sung onsets (E-LYRIC-COUNT) are stage 5.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "pickup": {
+          "description": "Syllables for the pickup bar.",
+          "type": "string"
+        },
+        "bars": {
+          "description": "One syllable string per section bar (often `\"\"`).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["bars"],
+      "unevaluatedProperties": false
+    },
+    "chords": {
+      "description": "§6.4 / §8.1 harmony track: one music string (or expanded bar) of chord symbols per section bar. Interpretation: because §8.1 also requires a pickup string when the section declares a pickup, and §18.2 E-BAR-COUNT says the array length equals `bars`, the object form `{ \"pickup\": …, \"bars\": [ … ] }` (mirroring part entries) is also accepted.",
+      "anyOf": [
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/musicBar"
+          }
+        },
+        {
+          "description": "Harmony track with a pickup bar.",
+          "type": "object",
+          "$ref": "#/$defs/xKeys",
+          "properties": {
+            "pickup": {
+              "$ref": "#/$defs/musicBar"
+            },
+            "bars": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/musicBar"
+              }
+            }
+          },
+          "required": ["bars"],
+          "unevaluatedProperties": false
+        }
+      ]
+    },
+    "section": {
+      "description": "§8.1 section: a reusable block of bars defining every part's content.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/sectionId"
+        },
+        "name": {
+          "description": "Display name.",
+          "type": "string"
+        },
+        "bars": {
+          "description": "Number of full bars.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "pickup": {
+          "description": "§5.5 length of a partial bar 0, shorter than a full bar (the upper bound is checked in a later stage).",
+          "$ref": "#/$defs/positiveFraction"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "tempo": {
+          "$ref": "#/$defs/tempo"
+        },
+        "events": {
+          "description": "§8.2 mid-section meter, key and tempo changes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sectionEvent"
+          }
+        },
+        "chords": {
+          "$ref": "#/$defs/chords"
+        },
+        "parts": {
+          "description": "§8.1 an entry for every part in the song, keyed by part id (completeness, E-PART-MISSING / E-PART-UNKNOWN, is stage 5). A key of the form `x-<vendor>` is extension data, so a part id beginning `x-` cannot be used here.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "pattern": "^x-[a-z0-9-]+$"
+              },
+              {
+                "$ref": "#/$defs/partId"
+              }
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/sectionPart"
+          }
+        },
+        "lyrics": {
+          "description": "§12.1 lyrics keyed by vocal part id.",
+          "type": "object",
+          "patternProperties": {
+            "^x-[a-z0-9-]+$": true
+          },
+          "propertyNames": {
+            "anyOf": [
+              {
+                "pattern": "^x-[a-z0-9-]+$"
+              },
+              {
+                "$ref": "#/$defs/partId"
+              }
+            ]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/lyricPart"
+          }
+        }
+      },
+      "required": ["id", "name", "bars", "chords", "parts"],
+      "unevaluatedProperties": false
+    },
+    "op_replace": {
+      "description": "§15.2 `replace`: replace the targeted bar(s) or event. Bar count MUST match the target range (later stage).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "replace"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "with": {
+          "description": "Music string(s) or expanded bar(s).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/musicBar"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/musicBar"
+              }
+            }
+          ]
+        }
+      },
+      "required": ["op", "target", "with"],
+      "unevaluatedProperties": false
+    },
+    "op_set": {
+      "description": "§15.2 `set`: set values at the target's level (§14.1). Interpretation: `mods` (shape not specified) accepts an expanded `mods` object or a compact modifier string.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "set"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "dynamics": {
+          "$ref": "#/$defs/dynamicLevel"
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "voicing": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mods": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/mods"
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "render": {
+          "$ref": "#/$defs/render"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "tempo": {
+          "$ref": "#/$defs/tempo"
+        }
+      },
+      "required": ["op", "target"],
+      "unevaluatedProperties": false
+    },
+    "op_unset": {
+      "description": "§15.2 `unset`: remove values so the level above applies again.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "unset"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": ["op", "target", "keys"],
+      "unevaluatedProperties": false
+    },
+    "op_transpose": {
+      "description": "§15.2 `transpose`: move pitches by semitones.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "transpose"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "by": {
+          "type": "integer"
+        },
+        "spelling": {
+          "description": "Default `key`.",
+          "type": "string",
+          "enum": ["key", "sharps", "flats", "keep"]
+        }
+      },
+      "required": ["op", "target", "by"],
+      "unevaluatedProperties": false
+    },
+    "op_octave": {
+      "description": "§15.2 `octave`: transpose by 12 × n, spelling `keep`.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "octave"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "by": {
+          "type": "integer"
+        }
+      },
+      "required": ["op", "target", "by"],
+      "unevaluatedProperties": false
+    },
+    "op_shift": {
+      "description": "§15.2 `shift`: move events in time within their bars.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "shift"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "by": {
+          "$ref": "#/$defs/signedFraction"
+        },
+        "spill": {
+          "description": "Carry events past a barline into the next bar.",
+          "type": "boolean"
+        }
+      },
+      "required": ["op", "target", "by"],
+      "unevaluatedProperties": false
+    },
+    "op_scale": {
+      "description": "§15.2 `scale`: multiply durations and offsets of whole bars.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "scale"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "factor": {
+          "$ref": "#/$defs/positiveFraction"
+        }
+      },
+      "required": ["op", "target", "factor"],
+      "unevaluatedProperties": false
+    },
+    "op_insert": {
+      "description": "§15.2 `insert`: insert events at a point, replacing an equal span of rest.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "insert"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "at": {
+          "description": "Point path (§13.1).",
+          "$ref": "#/$defs/path"
+        },
+        "events": {
+          "description": "Music string (or, per §10.1, expanded bar) of the events to insert.",
+          "$ref": "#/$defs/musicBar"
+        }
+      },
+      "required": ["op", "target", "at", "events"],
+      "unevaluatedProperties": false
+    },
+    "op_delete": {
+      "description": "§15.2 `delete`: replace targeted events with rests of the same duration.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "delete"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "required": ["op", "target"],
+      "unevaluatedProperties": false
+    },
+    "op_tacet": {
+      "description": "§15.2 `tacet`: make the targeted part rest for the whole instance or section.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "tacet"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "required": ["op", "target"],
+      "unevaluatedProperties": false
+    },
+    "op_lyrics": {
+      "description": "§15.2 `lyrics`: replace lyric bars for the targeted vocal part. Only `bars` is defined by §15.2 (no `pickup`).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "lyrics"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "bars": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["op", "target", "bars"],
+      "unevaluatedProperties": false
+    },
+    "op_tag": {
+      "description": "§15.2 `tag`: add a tag on the targeted event.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "tag"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "name": {
+          "$ref": "#/$defs/tagSlug"
+        }
+      },
+      "required": ["op", "target", "name"],
+      "unevaluatedProperties": false
+    },
+    "op_untag": {
+      "description": "§15.2 `untag`: remove a tag from the targeted event.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "untag"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "name": {
+          "$ref": "#/$defs/tagSlug"
+        }
+      },
+      "required": ["op", "target", "name"],
+      "unevaluatedProperties": false
+    },
+    "op_fingering": {
+      "description": "§15.2 `fingering`: set or clear (`null`) string/fret positions (§17). Interpretation (shape not specified): `positions` is `null`, a single position (object or compact `s<n>f<n>`), or an array of those, with `null` entries clearing individual notes.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "fingering"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "positions": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/position"
+            },
+            {
+              "$ref": "#/$defs/positionString"
+            },
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/position"
+                  },
+                  {
+                    "$ref": "#/$defs/positionString"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": ["op", "target", "positions"],
+      "unevaluatedProperties": false
+    },
+    "op_invert": {
+      "description": "§15.2 `invert`: mirror pitches around a pivot, spelling `key`.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "invert"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "around": {
+          "$ref": "#/$defs/pitch"
+        }
+      },
+      "required": ["op", "target", "around"],
+      "unevaluatedProperties": false
+    },
+    "op_retrograde": {
+      "description": "§15.2 `retrograde`: reverse event order within the targeted whole bars.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "retrograde"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "required": ["op", "target"],
+      "unevaluatedProperties": false
+    },
+    "op_humanize": {
+      "description": "§15.2 `humanize`: set the humanize render rule only (§16.6).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "op": {
+          "const": "humanize"
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "amount": {
+          "type": "string",
+          "enum": ["light", "medium", "heavy"]
+        }
+      },
+      "required": ["op", "target", "amount"],
+      "unevaluatedProperties": false
+    },
+    "operation": {
+      "description": "§15.1 operation object: `op` and `target` required, other fields per §15.2. In instance `overrides` the target is relative to the instance (§14.2). Path grammar, resolution and locks are later stages.",
+      "type": "object",
+      "required": ["op", "target"],
+      "properties": {
+        "op": {
+          "type": "string",
+          "enum": ["replace", "set", "unset", "transpose", "octave", "shift", "scale", "insert", "delete", "tacet", "lyrics", "tag", "untag", "fingering", "invert", "retrograde", "humanize"]
+        },
+        "target": {
+          "$ref": "#/$defs/path"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "replace"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_replace"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "set"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_set"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "unset"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_unset"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "transpose"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_transpose"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "octave"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_octave"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "shift"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_shift"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "scale"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_scale"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "insert"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_insert"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "delete"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_delete"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "tacet"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_tacet"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "lyrics"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_lyrics"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "tag"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_tag"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "untag"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_untag"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "fingering"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_fingering"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "invert"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_invert"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "retrograde"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_retrograde"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "humanize"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/op_humanize"
+          }
+        }
+      ]
+    },
+    "batch": {
+      "description": "§15.3 operation batch / proposal. Not part of a song file; provided for tools that validate batches with this schema.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "batch": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["batch"],
+      "unevaluatedProperties": false
+    },
+    "instance": {
+      "description": "§8.3 arrangement instance.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/instanceId"
+        },
+        "section": {
+          "$ref": "#/$defs/sectionId"
+        },
+        "repeat": {
+          "description": "Play the instance this many times in a row, identically. Default 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "overrides": {
+          "description": "Ordered operations applied to a copy of the section for this instance only (§14.2).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "tempo": {
+          "$ref": "#/$defs/tempo"
+        }
+      },
+      "required": ["id", "section"],
+      "unevaluatedProperties": false
+    },
+    "annotation": {
+      "description": "§4.3 annotation. Never changes rendering.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["intent", "performance", "production", "note"]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": ["target"],
+      "unevaluatedProperties": false
+    },
+    "lock": {
+      "description": "§4.3 lock: covers its target and everything beneath it.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["target"],
+      "unevaluatedProperties": false
+    },
+    "provenance": {
+      "description": "§4.3 provenance entry (informational).",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/path"
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": ["target", "author"],
+      "unevaluatedProperties": false
+    },
+    "meta": {
+      "description": "§4.1 song metadata.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "artists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "composers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lyricists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "copyright": {
+          "type": "string"
+        },
+        "seed": {
+          "description": "Drives every random render choice (§16.7). Default 0.",
+          "type": "integer"
+        },
+        "draft": {
+          "description": "§3.3 / §18.5 incomplete song.",
+          "type": "boolean"
+        },
+        "created": {
+          "description": "RFC 3339 timestamp; excluded from songHash.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "modified": {
+          "description": "RFC 3339 timestamp; excluded from songHash.",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title"],
+      "unevaluatedProperties": false
+    },
+    "global": {
+      "description": "§4.2 values in effect at the first bar of the first instance.",
+      "type": "object",
+      "$ref": "#/$defs/xKeys",
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "meter": {
+          "$ref": "#/$defs/meter"
+        },
+        "tempo": {
+          "$ref": "#/$defs/tempo"
+        },
+        "dynamics": {
+          "description": "Default `mf`.",
+          "$ref": "#/$defs/dynamicLevel"
+        }
+      },
+      "required": ["key", "meter", "tempo"],
+      "unevaluatedProperties": false
+    }
+  }
+}
