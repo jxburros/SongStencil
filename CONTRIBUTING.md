@@ -7,8 +7,8 @@ Section references (for example §21) point to [`spec/songstencil-0.1.md`](spec/
 ## 1. Project status
 
 - The specification is **v0.1, draft** (written 2026-11-22, revised 2026-12-06).
-- **Implementation has not started.** The repository contains documents and hand-written fixtures only: no code, CLI, test runner, CI or release.
-- Sections below that describe commands, packages or directories marked **planned** do not exist yet. They record the conventions the first implementation will follow so these docs become true when the core lands.
+- The reference implementation, **`songstencil` 0.1.0** (library and CLI in `packages/core/`), passes every conformance fixture. [SUPPORT.md](SUPPORT.md) lists what it does and does not cover; MusicXML and MIDI import, the `shift` and `scale` operations and packages are not implemented.
+- CI checks the fixtures, the examples and a clean install from the packed release artifact (`.github/workflows/`).
 
 Useful contributions right now:
 
@@ -16,6 +16,7 @@ Useful contributions right now:
 - **Errata.** Wrong section references, examples that do not validate, typos in tables.
 - **Worked examples.** Small songs in the format, including tricky cases (ties across bars, tuplets, lyric counts, overrides).
 - **Fixture proposals.** A small input, the output you expect and why, plus a failure case (see "Fixtures" below).
+- **Implementation.** The rows of [SUPPORT.md](SUPPORT.md) marked `implemented` need a conformance fixture before they count as `supported`; the rows marked `not started` need code.
 - **Open questions.** Opinions backed by musical examples on the unsettled items in §24.1.
 
 ## 2. Repository layout
@@ -28,46 +29,37 @@ Useful contributions right now:
 | `spec/migration.md` | Migration notes (prototype files, and later versions) |
 | `spec/voicings-0.1.json` | Default guitar voicing table (draft, §17.5) |
 | `docs/` | Studio handoff documents: the contracts for the core, CLI, importer, renderer and exporter, and the studio acceptance record |
-| `fixtures/` | Conformance fixtures. Inputs and expected diagnostics exist; nothing runs them yet |
+| `fixtures/` | Conformance fixtures, run by `npm test` |
 | `SUPPORT.md` | Feature-support table |
 | `LICENSING.md` | Rights for code, specification and example music |
 | `Song-Stencil-Repo-Checklist.md` | Roadmap checklist |
-| `packages/core/` | **Planned.** Shared TypeScript core |
-| `packages/cli/` | **Planned.** Command-line interface |
-| `examples/` | **Planned.** Example songs and generated deliverables |
+| `packages/core/` | The `songstencil` package: the TypeScript core (`src/`), the CLI (`src/cli.ts`) and the tests (`test/`) |
+| `examples/` | Example songs and their generated deliverables |
+| `scripts/` | `build-examples.mjs` (regenerates `examples/`) and `verify-pack.mjs` (clean-install check) |
+| `.github/workflows/` | CI, example regeneration and release |
 
 ## 3. Local setup
 
-### What works today
+Node.js 20 or newer and npm.
 
 ```sh
 git clone https://github.com/jxburros/SongStencil.git
 cd SongStencil
+npm ci
+npm test                 # builds packages/core, then runs every fixture and the CLI tests
 ```
 
-Then read the spec. There is nothing to build or install.
+| Command (repository root) | Does |
+| --- | --- |
+| `npm run build` | Compiles `packages/core` to `packages/core/dist` (the schema and voicing table are embedded from `spec/`) |
+| `npm test` | Build, then unit and CLI tests and every conformance fixture |
+| `npm run fixtures` | Build, then the conformance fixtures only |
+| `npm run examples:check` | Rebuild the deterministic example outputs in a temporary directory and compare them with `examples/` |
+| `npm run examples` | Regenerate `examples/*/generated/`, including the PDF, PNG and MP3 files; needs MuseScore 3, FluidSynth, the FluidR3 GM SoundFont and ffmpeg ([examples/README.md](examples/README.md)) |
+| `npm run verify-pack` | Pack the package and check a clean install of the tarball in an empty project |
+| `node packages/core/dist/cli.js <command>` | Run the CLI from the working tree |
 
-You can check a JSON file against the schema with any JSON Schema 2020-12 validator. This is an **illustrative** example, not a project tool:
-
-```sh
-npx ajv-cli@5 validate --spec=draft2020 \
-  -s spec/songstencil-0.1.schema.json \
-  -d my-song.songstencil.json
-```
-
-Passing the schema is only validation stage 2 (§18.1). It does not check grammar, references, completeness (bars adding up, parts covering the song, lyric counts) or musical sanity, so a file that passes can still be invalid Song Stencil.
-
-### Planned setup (not available yet)
-
-- Node.js 20 or newer and npm; TypeScript.
-- `npm install` at the repository root installs all packages.
-- `npm test` runs unit tests and every conformance fixture.
-- The CLI and npm package will be named `songstencil` (the name is settled, §24.1):
-  - `songstencil validate <file>`
-  - `songstencil resolve <file>`
-  - `songstencil export <file> --to midi`
-
-Until these exist, do not describe them as working in issues, PRs or other docs.
+A change to the core that alters any example output must commit the regenerated examples; CI fails otherwise. Regenerate the media too when the music changes.
 
 ## 4. Fixtures
 
@@ -93,15 +85,14 @@ fixtures/<area>/<name>/
 
 A fixture needs `input.songstencil.json` and at least one expected output, whichever are relevant to what it tests.
 
-### Planned commands (not available yet)
+### Commands
 
 ```sh
 npm test                                  # unit tests plus all fixtures
 npm run fixtures                          # conformance fixtures only
-npm run fixtures -- --update <fixture>    # regenerate an expected output
 ```
 
-`--update` is for deliberate changes only. The regenerated expected output must be reviewed line by line in the diff, and the PR must explain why the new output is correct.
+`packages/core/test/fixtures.test.mjs` discovers every directory under `fixtures/` with an `input.songstencil.json` and compares each expected file as `fixtures/README.md` section 2 describes. There is no `--update` mode: expected outputs are written and reviewed by hand, and a PR that changes one must explain why the new output is correct.
 
 ### Rules
 
@@ -109,7 +100,7 @@ npm run fixtures -- --update <fixture>    # regenerate an expected output
 - **Released-version fixtures are frozen.** A change that makes an old fixture fail is a breaking change by definition (§21.4).
 - **`SUPPORT.md` cells may say "supported" only with a link to a passing fixture.** Proposed or unimplemented features stay marked as such.
 
-Until the test runner exists, expected outputs are derived by hand from the spec. Submit a fixture as a PR containing the input file, the expected output you believe is correct and the reasoning. Check the input against the JSON Schema first (see Local setup).
+Expected outputs are derived from the spec, not copied from the implementation's output. Submit a fixture as a PR containing the input file, the expected output you believe is correct and the reasoning; `npm run fixtures` then shows whether the implementation agrees. `songstencil validate` runs the schema stage and every later stage.
 
 ## 5. Proposing a language change
 
@@ -123,7 +114,7 @@ Until the test runner exists, expected outputs are derived by hand from the spec
    - the JSON Schema (`spec/songstencil-0.1.schema.json`);
    - the cheat sheet (`spec/cheat-sheet.md`) if syntax, paths or operations are affected;
    - `SUPPORT.md`;
-   - fixtures, once they exist (input, expected output and a failure case);
+   - fixtures (input, expected output and a failure case), and the implementation in `packages/core` if the change is to be supported;
    - `CHANGELOG.md`;
    - `spec/migration.md` if any existing file's meaning or validity changes.
 
@@ -147,7 +138,7 @@ This summarises §21; the spec is authoritative.
 - Use **MUST**, **MUST NOT**, **SHOULD** and **MAY** with their usual standards meaning (§1.4).
 - **The rule beats the example.** Examples are illustrative; where they disagree, the rule wins (§1.4). Fix whichever is wrong.
 - **Every new error or warning gets a code in §18**, with its rule stated in the table.
-- **Examples in the spec must validate.** Run them through the schema (see Local setup) and, once available, the validator.
+- **Examples in the spec must validate.** Run them through `songstencil validate`.
 - Express durations and positions as exact fractions, and write pitches as sounding pitch (§2).
 - Cite section numbers rather than restating rules, so there is one place to change.
 
@@ -160,12 +151,12 @@ This summarises §21; the spec is authoritative.
 - Example music you contribute must be original or cleared for redistribution. Say which in the PR. Recordings, fonts and rendered samples need their credits and terms stated.
 - Contributions are accepted under the terms in [`LICENSING.md`](LICENSING.md) and [`LICENSE`](LICENSE).
 
-## 9. Releases (planned)
+## 9. Releases
 
-Nothing has been released. The intended process:
+The spec is versioned `major.minor` (§21); the `songstencil` package uses semver. To release a package version:
 
-- The spec is versioned `major.minor` (§21). Implementation packages will use semver once they exist.
-- Each release is tagged.
-- Each release updates `CHANGELOG.md`.
-- Each release freezes that version's fixtures and spec files (§21.4).
-- Each release publishes the feature-support table (`SUPPORT.md`).
+1. Set the version in `packages/core/package.json` and `packages/core/src/version.ts`, and give it a dated `## [x.y.z]` section in `CHANGELOG.md`.
+2. Update `SUPPORT.md` (its "Last updated" line names the implementation version) and regenerate the examples (`npm run examples`), then commit.
+3. Push the tag `vx.y.z`. The release workflow (`.github/workflows/release.yml`) checks that the tag matches the package version and the changelog, runs the tests and the example check, packs the package, verifies a clean install from that tarball, creates a GitHub release with the tarball and the changelog section, and publishes to npm if the repository has an `NPM_TOKEN` secret.
+
+Each release freezes that version's fixtures and spec files (§21.4).

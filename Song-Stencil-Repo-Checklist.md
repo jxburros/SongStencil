@@ -1,6 +1,6 @@
 # Song Stencil repository checklist
 
-Use this list to assemble the repository and decide when to mark a capability supported. All boxes are open. A feature described in the draft still needs an implementation and a reproducible example.
+Use this list to assemble the repository and decide when to mark a capability supported. A box is ticked only when the work exists in the repository with a reproducible example or check; the note after it says where. A feature described in the draft still needs an implementation and a reproducible example.
 
 ## Repository foundation
 
@@ -22,13 +22,20 @@ Use this list to assemble the repository and decide when to mark a capability su
 
 ## First public release
 
-- [ ] MusicXML export — provide an editable score and a PDF rendered by a named notation tool. Document its version and regeneration command.
-- [ ] Rehearsal materials — ship a chord-and-lyric chart, a lyric sheet and a tab example. Check syllables, fingerings and section order against the resolved song.
-- [ ] examples/first-song/ — four bars of original voice and acoustic guitar, source plus MIDI, audio preview, score image, MusicXML, PDF and chart. Keep the one-bar §1.5 example as the parser smoke test.
-- [ ] examples/hold-the-line/ — complete §23 source, conversion reports and generated deliverables. Listening notes identify the bend, changed lyric and final tempo ramp.
-- [ ] examples/final-chorus-edit/ — publish the starting file, exact operation batch, before/after bars and short audio excerpts. Verify a shared correction still reaches both choruses while the instance-specific ending and locked solo survive.
-- [ ] Draft example — export two valid parts from an unfinished arrangement. Check that the output is labeled partial, unrelated gaps are reported separately if shown, and invalid selected material still fails.
-- [ ] CI and release — run schema, semantic and fixture checks; regenerate examples on relevant changes; compare decoded MIDI events; verify a clean install from the release artifact. Publish versioned CLI and library usage plus a feature-support table.
+- [x] MusicXML export — provide an editable score and a PDF rendered by a named notation tool. Document its version and regeneration command.
+  *Done:* `songstencil export --to musicxml`; PDFs rendered by MuseScore 3.2.3, version and commands in [examples/README.md](examples/README.md).
+- [x] Rehearsal materials — ship a chord-and-lyric chart, a lyric sheet and a tab example. Check syllables, fingerings and section order against the resolved song.
+  *Done:* `--to chart`, `--to lyrics`, `--to tab`; the checks are written up in [examples/first-song](examples/first-song/README.md) and [examples/hold-the-line](examples/hold-the-line/README.md).
+- [x] examples/first-song/ — four bars of original voice and acoustic guitar, source plus MIDI, audio preview, score image, MusicXML, PDF and chart. Keep the one-bar §1.5 example as the parser smoke test.
+  *Done:* [examples/first-song/](examples/first-song/); §1.5 remains [`fixtures/core/three-notes`](fixtures/core/three-notes/).
+- [x] examples/hold-the-line/ — complete §23 source, conversion reports and generated deliverables. Listening notes identify the bend, changed lyric and final tempo ramp.
+  *Done:* [examples/hold-the-line/](examples/hold-the-line/README.md).
+- [x] examples/final-chorus-edit/ — publish the starting file, exact operation batch, before/after bars and short audio excerpts. Verify a shared correction still reaches both choruses while the instance-specific ending and locked solo survive.
+  *Done:* [examples/final-chorus-edit/](examples/final-chorus-edit/README.md); `scripts/build-examples.mjs` asserts all three on every build.
+- [x] Draft example — export two valid parts from an unfinished arrangement. Check that the output is labeled partial, unrelated gaps are reported separately if shown, and invalid selected material still fails.
+  *Done:* [examples/draft-export/](examples/draft-export/README.md), asserted by `scripts/build-examples.mjs`.
+- [x] CI and release — run schema, semantic and fixture checks; regenerate examples on relevant changes; compare decoded MIDI events; verify a clean install from the release artifact. Publish versioned CLI and library usage plus a feature-support table.
+  *Done:* [`.github/workflows/`](.github/workflows/) (`ci.yml`, `examples.yml`, `release.yml`), [`scripts/verify-pack.mjs`](scripts/verify-pack.mjs), [packages/core/README.md](packages/core/README.md), [docs/cli.md](docs/cli.md), [SUPPORT.md](SUPPORT.md). The workflows have not yet run on GitHub: they start on a pull request or on `main`. Tagging `v0.1.0` and publishing to npm are left to the maintainer.
 
 ## Following the first release
 

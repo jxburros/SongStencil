@@ -1,0 +1,165 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Late Shift",
+    "composers": [
+      "Song Stencil examples"
+    ],
+    "draft": true
+  },
+  "global": {
+    "key": {
+      "tonic": "A",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 100,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "vox",
+      "name": "Vocals",
+      "instrument": "voice.lead",
+      "role": "vocal-lead"
+    },
+    {
+      "id": "keys",
+      "name": "Piano",
+      "instrument": "piano",
+      "role": "rhythm"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "instrument": "bass.electric",
+      "role": "bass"
+    }
+  ],
+  "sections": [
+    {
+      "id": "verse",
+      "name": "Verse",
+      "bars": 2,
+      "chords": [
+        "Am:1",
+        "F:1/2 G:1/2"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "R:1/4 A4:1/4 C5:1/4 B4:1/4",
+            "A4:1/2 G4:1/4 E4:1/4"
+          ]
+        },
+        "keys": {
+          "bars": [
+            "[A3 C4 E4]:1",
+            "[F3 A3 C4]:1/2 [G3 B3 D4]:1/2"
+          ]
+        },
+        "bass": {
+          "bars": [
+            "A2:1/2 A2:1/2",
+            "F2:1/2"
+          ]
+        }
+      },
+      "lyrics": {
+        "vox": {
+          "bars": [
+            "Lights go out /",
+            "on the street //"
+          ]
+        }
+      }
+    },
+    {
+      "id": "chorus",
+      "name": "Chorus",
+      "bars": 2,
+      "chords": [
+        "C:1",
+        "G:1/2 Am:1/2"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "E5:1/2 D5:1/2",
+            "C5:3/4 R:1/4"
+          ]
+        },
+        "keys": {
+          "bars": [
+            "[C4 E4 G4]:1",
+            "[B3 D4 G4]:1/2 [A3 C4 E4]:1/2"
+          ]
+        },
+        "bass": {
+          "bars": [
+            "C2:1",
+            "G2:1/2 A2:1/2"
+          ]
+        }
+      },
+      "lyrics": {
+        "vox": {
+          "bars": [
+            "Hold on /",
+            "late //"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Bridge",
+      "bars": 1,
+      "chords": [
+        "Dm:1"
+      ],
+      "parts": {
+        "vox": {
+          "bars": [
+            "D5:1/2 F5:1/2"
+          ]
+        },
+        "keys": {
+          "bars": [
+            "[D4 F4 A4]:1/2"
+          ]
+        },
+        "bass": {
+          "bars": [
+            "D2:1"
+          ]
+        }
+      },
+      "lyrics": {
+        "vox": {
+          "bars": [
+            "(words to come)"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "verse.1",
+      "section": "verse"
+    },
+    {
+      "id": "chorus.1",
+      "section": "chorus"
+    },
+    {
+      "id": "bridge.1",
+      "section": "bridge"
+    }
+  ]
+}

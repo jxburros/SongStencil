@@ -1,0 +1,31 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "export",
+  "source": "late-shift.songstencil.json",
+  "songHash": "fb12cd4127c70687dff49ee7fc6e2f39520abad81112d0da53c5922cb0f79c1d",
+  "outputs": [
+    "late-shift.partial.musicxml"
+  ],
+  "scope": {
+    "partial": true,
+    "parts": [
+      "vox",
+      "keys"
+    ],
+    "selection": {
+      "parts": [
+        "vox",
+        "keys"
+      ],
+      "from": {
+        "instance": "verse.1"
+      },
+      "to": {
+        "instance": "chorus.1"
+      }
+    }
+  },
+  "entries": []
+}

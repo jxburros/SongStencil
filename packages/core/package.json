@@ -1,0 +1,28 @@
+{
+  "name": "songstencil",
+  "version": "0.1.0",
+  "description": "Reference library and CLI for the Song Stencil song format: parse, validate, format, resolve, edit and export songs.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "bin": { "songstencil": "dist/cli.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/copy-data.mjs && tsc -p tsconfig.json && node scripts/chmod-cli.mjs",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  },
+  "repository": { "type": "git", "url": "https://github.com/jxburros/SongStencil.git", "directory": "packages/core" }
+}

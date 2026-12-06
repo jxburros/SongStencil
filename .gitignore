@@ -1,0 +1,4 @@
+node_modules/
+packages/core/dist/
+packages/core/src/generated/
+*.tgz

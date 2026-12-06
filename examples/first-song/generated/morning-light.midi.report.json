@@ -1,0 +1,55 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "midi",
+  "direction": "export",
+  "source": "morning-light.songstencil.json",
+  "songHash": "020fdca5bda627e7451759f7be026f9ad8ef255b3158b1c00014ef5f697fa8ab",
+  "outputs": [
+    "morning-light.mid"
+  ],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "vox",
+      "gtr"
+    ]
+  },
+  "entries": [
+    {
+      "path": "verse.1/gtr/bar 1/@0",
+      "category": "inferred",
+      "explanation": "Voicing G-open chosen from definitions for G."
+    },
+    {
+      "path": "verse.1/gtr/bar 2/@0",
+      "category": "inferred",
+      "explanation": "Voicing Em-open chosen from definitions for Em."
+    },
+    {
+      "path": "verse.1/gtr/bar 3/@0",
+      "category": "inferred",
+      "explanation": "Voicing C-open chosen from definitions for C."
+    },
+    {
+      "path": "verse.1/gtr/bar 4/@0",
+      "category": "inferred",
+      "explanation": "Voicing D-open chosen from definitions for D."
+    },
+    {
+      "path": "song",
+      "category": "approximated",
+      "explanation": "Tempo values are written as whole microseconds per quarter note."
+    },
+    {
+      "path": "*/vox",
+      "category": "requires-setup",
+      "explanation": "Program 52 (\"choir aahs\") is a placeholder for a voice; replace the sound or mute the track."
+    },
+    {
+      "path": "*/gtr",
+      "category": "requires-setup",
+      "explanation": "Per-string channels 2, 3, 4, 5, 6, 7: route every channel of this track to the same sound so a bend on one string does not move the others."
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 The reference guitar renderer turns chord-symbol events and unfingered notes into fingered, timed guitar notes: which shape, which string, when each string sounds. Its output must be the same on every machine, because the studio handoff depends on a strum and a bend sounding the way they were heard in preview.
 
-> **Status: planned.** No renderer exists. The rules below are in the specification, the default voicing table is published as a draft in [`spec/voicings-0.1.json`](../spec/voicings-0.1.json), and the fixtures in sections 3 and 5 are checked in with hand-derived expected output. Nothing has run them. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0.** The rules below are in the specification, the default voicing table is published as a draft in [`spec/voicings-0.1.json`](../spec/voicings-0.1.json), and the fixtures in sections 3 and 5 pass with their hand-derived expected output. The voicing table still needs a guitarist's review (§24.1). The checklist's "preview leaves source bytes untouched" holds by construction (the library never writes files; `resolve` and `export` read the song and return new objects) but has no dedicated fixture yet. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. What the renderer decides
 

@@ -1,0 +1,27 @@
+$ songstencil apply before.songstencil.json fix-chorus-melody.batch.json
+(exit 0)
+
+$ songstencil apply before.songstencil.json edit-locked-solo.batch.json
+error E-LOCKED chorus.2/lead/bar 2/@0 [0]: The target is locked by "chorus/lead" (Final solo).
+1 error, 0 warnings
+(exit 1)
+
+$ songstencil export before.songstencil.json --to midi --parts vox,lead,gtr --bars chorus.1 --name before.chorus-1 --out generated --force
+wrote generated/before.chorus-1.partial.mid
+report: generated/before.chorus-1.partial.midi.report.json (10 entries)
+(exit 0)
+
+$ songstencil export before.songstencil.json --to midi --parts vox,lead,gtr --bars chorus.2 --name before.chorus-2 --out generated --force
+wrote generated/before.chorus-2.partial.mid
+report: generated/before.chorus-2.partial.midi.report.json (10 entries)
+(exit 0)
+
+$ songstencil export after.songstencil.json --to midi --parts vox,lead,gtr --bars chorus.1 --name after.chorus-1 --out generated --force
+wrote generated/after.chorus-1.partial.mid
+report: generated/after.chorus-1.partial.midi.report.json (10 entries)
+(exit 0)
+
+$ songstencil export after.songstencil.json --to midi --parts vox,lead,gtr --bars chorus.2 --name after.chorus-2 --out generated --force
+wrote generated/after.chorus-2.partial.mid
+report: generated/after.chorus-2.partial.midi.report.json (10 entries)
+(exit 0)

@@ -1,0 +1,7 @@
+{
+  "batch": [
+    { "op": "replace", "target": "chorus/vox/bar 1/@1/2", "with": "B4:1/2" }
+  ],
+  "author": "human",
+  "reason": "Correct the chorus melody: the second half of bar 1 climbs to B, not A"
+}

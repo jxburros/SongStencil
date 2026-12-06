@@ -1,0 +1,66 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "export",
+  "source": "hold-the-line.songstencil.json",
+  "songHash": "dc3d9a6256b83ecad696ddfeb2a7cf887022a4cc6df1b5334dbe1489d4057e09",
+  "outputs": [
+    "hold-the-line.musicxml"
+  ],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "vox",
+      "lead",
+      "gtr"
+    ]
+  },
+  "entries": [
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing Em-open chosen from definitions for Em. (6 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing C-open chosen from definitions for C. (4 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing G-open chosen from definitions for G. (2 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "inferred",
+      "explanation": "Voicing D-open chosen from definitions for D. (4 places)"
+    },
+    {
+      "path": "*/lead",
+      "category": "approximated",
+      "explanation": "Vibrato is written as the text technique \"vib.\"; its depth and rate are render rules. (3 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "approximated",
+      "explanation": "Chord-symbol events are written as their fingered voicing (Em-open) held for the event; the strum or pick pattern is a render rule and is not notated. (6 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "approximated",
+      "explanation": "Chord-symbol events are written as their fingered voicing (C-open) held for the event; the strum or pick pattern is a render rule and is not notated. (4 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "approximated",
+      "explanation": "Chord-symbol events are written as their fingered voicing (G-open) held for the event; the strum or pick pattern is a render rule and is not notated. (2 places)"
+    },
+    {
+      "path": "*/gtr",
+      "category": "approximated",
+      "explanation": "Chord-symbol events are written as their fingered voicing (D-open) held for the event; the strum or pick pattern is a render rule and is not notated. (4 places)"
+    }
+  ]
+}

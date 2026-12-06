@@ -1,0 +1,17 @@
+Morning Light · G major · 4/4 · 84 bpm · 4 bars
+
+bar 1   verse.1 bar 1   G
+  vox   mf   R:1/4 D4:1/4 G4:1/4 B4:1/4                   Morn- ing light
+  gtr   mf   {G}:1                                        strum8, G-open
+
+bar 2   verse.1 bar 2   Em
+  vox   mf   B4:1/2 A4:1/4 G4:1/4                         on the wall /
+  gtr   mf   {Em}:1                                       strum8, Em-open
+
+bar 3   verse.1 bar 3   C
+  vox   mf   E4:1/4 G4:1/4 G4:1/2                         paints it- self
+  gtr   mf   {C}:1                                        strum8, C-open
+
+bar 4   verse.1 bar 4   D
+  vox   mf   A4:3/4 R:1/4                                 gold //
+  gtr   mf   {D}:1                                        strum8, D-open

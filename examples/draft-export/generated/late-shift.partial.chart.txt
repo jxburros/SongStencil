@@ -1,0 +1,13 @@
+{title: Late Shift (partial)}
+{subtitle: Music: Song Stencil examples}
+{key: A minor}
+{time: 4/4}
+{tempo: 100}
+
+{comment: Verse — i | VI VII}
+[Am]Lights go out
+[F]on [G]the street
+
+{comment: Chorus — III | VII i}
+[C]Hold on
+[G]late [Am]

@@ -2,7 +2,7 @@
 
 The core is one library that every Song Stencil tool calls: the CLI, Luthier, Song Deck and the test runner. It parses, validates, formats, hashes, resolves and edits songs. Anything two tools must agree on lives here and nowhere else.
 
-> **Status: planned.** The package does not exist. This document is the contract it will be built to. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0** ([packages/core](../packages/core/README.md)). The behaviour below is what the package does. The function names in section 2 were proposals; the package exports `parseSong`, `validate`, `format`, `songHash`, `resolve`, `applyBatch`, `parsePath` and `printPath` as named, while `parseBar(text, kind, barLength)` and `printBar(events, barLength)` take the bar length explicitly and `resolve(song, { selection, fingering })` takes an options object. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Scope and constraints
 

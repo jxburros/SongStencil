@@ -1,0 +1,58 @@
+name: Regenerate examples
+
+# Rebuilds every example, media included, whenever something that can change them changes. The job fails if a
+# deterministic output (MIDI, decoded events, MusicXML, text exports, reports) differs from the committed copy,
+# and uploads the regenerated directories so a reviewer can listen to the audio and look at the scores.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/core/src/**"
+      - "packages/core/package.json"
+      - "spec/*.json"
+      - "examples/**"
+      - "scripts/build-examples.mjs"
+      - ".github/workflows/examples.yml"
+  pull_request:
+    paths:
+      - "packages/core/src/**"
+      - "packages/core/package.json"
+      - "spec/*.json"
+      - "examples/**"
+      - "scripts/build-examples.mjs"
+      - ".github/workflows/examples.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install MuseScore 3, FluidSynth, the FluidR3 GM SoundFont and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends musescore3 fluidsynth fluid-soundfont-gm ffmpeg
+          QT_QPA_PLATFORM=offscreen mscore3 -v || true
+          fluidsynth --version | head -1
+      - run: npm ci
+      - run: npm run build
+      - run: npm run examples
+      - name: Deterministic outputs match the committed examples
+        run: |
+          git status --porcelain examples
+          if git status --porcelain examples | grep -vE '\.(pdf|png|mp3)$'; then
+            git diff --stat examples
+            echo "::error::Generated examples are out of date. Run 'npm run examples' and commit the result."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: examples
+          path: examples/*/generated/

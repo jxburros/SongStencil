@@ -2,7 +2,7 @@
 
 The `songstencil` command validates a song, prints its resolved form and exports it. It is a thin shell over the [shared core](core.md): the CLI reads and writes files and formats messages, and the core does everything else, so the CLI and the apps cannot disagree about a song.
 
-> **Status: planned.** The CLI does not exist and the package is not published. This document is the interface it will be built to. Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
+> **Status: implemented in `songstencil` 0.1.0**, except `import`, which is not available yet and exits with code `2`. Install with `npm install -g songstencil`; `songstencil --help` prints the usage summary. Every command below is exercised by `packages/core/test/cli.test.mjs` and by the transcripts in [`examples/*/generated/commands.txt`](../examples/). Section references (§n) point to the [specification](../spec/songstencil-0.1.md).
 
 ## 1. Commands
 
@@ -10,13 +10,13 @@ The `songstencil` command validates a song, prints its resolved form and exports
 | --- | --- | --- |
 | `songstencil validate <file>` | Runs every validation stage (§18.1) and lists all errors and warnings | Nothing |
 | `songstencil resolve <file>` | Prints the resolved song (§10.4) in a readable bar-by-bar listing | Nothing, unless `--out` is given |
-| `songstencil export <file> --to midi` | Exports the song or a selection | The export and its conversion report |
-| `songstencil import <file.musicxml>` | Converts MusicXML to a song file ([musicxml-import.md](musicxml-import.md)) | The song file and its conversion report |
+| `songstencil export <file> --to <format>` | Exports the song or a selection as `midi`, `musicxml`, `chart`, `lyrics` or `tab` | The export and its conversion report |
+| `songstencil import <file.musicxml>` | Converts MusicXML to a song file ([musicxml-import.md](musicxml-import.md)). **Not in 0.1.0** | The song file and its conversion report |
 | `songstencil format <file>` | Prints the canonical form (§19). `--write` replaces the file; `--check` only reports | Nothing, unless `--write` is given |
 | `songstencil hash <file>` | Prints the `songHash` (§19.3) | Nothing |
 | `songstencil apply <file> <batch.json>` | Applies an operation batch atomically (§15.3) and prints the new canonical form. `--write` replaces the file | Nothing, unless `--write` is given |
 
-`<file>` may be `-` to read the song from standard input. Only `--to midi` is planned for the studio handoff; MusicXML, tab and chart exports follow with the first public release.
+`<file>` may be `-` to read the song from standard input.
 
 ### Options shared by all commands
 
@@ -25,6 +25,7 @@ The `songstencil` command validates a song, prints its resolved form and exports
 | `--json` | Print machine-readable JSON on standard output instead of text |
 | `--strict` | Treat warnings as errors for the exit code |
 | `--quiet` | Print nothing on success |
+| `--name <name>` | The output stem when the song is read from standard input |
 | `--version`, `--help` | Version and usage |
 
 ### Output streams
@@ -69,7 +70,11 @@ A song file is `<name>.songstencil.json` (§3). `<name>` is the stem used for ev
 | MIDI, one file per part (`--split parts`) | `<name>.<part-id>.mid` |
 | MIDI with written timing only (`--no-feel`) | `<name>.written.mid`, `<name>.<part-id>.written.mid` |
 | Partial MIDI (any `--parts` or `--bars`) | `<name>.partial.mid`, `<name>.partial.<part-id>.mid` |
-| Conversion report for an export | `<name>.midi.report.json`, or `<name>.partial.midi.report.json` |
+| MusicXML score (`--to musicxml`) | `<name>.musicxml` |
+| Chord-and-lyric chart in ChordPro form (`--to chart`) | `<name>.chart.txt` |
+| Lyric sheet (`--to lyrics`) | `<name>.lyrics.txt` |
+| Tab for the fretted parts (`--to tab`) | `<name>.tab.txt` |
+| Conversion report for an export | `<name>.<format>.report.json`, for example `<name>.midi.report.json` or `<name>.partial.chart.report.json` |
 | Song imported from `score.musicxml` | `score.songstencil.json` |
 | Conversion report for that import | `score.import.report.json` |
 
@@ -182,20 +187,20 @@ songstencil validate hold-the-line.songstencil.json
 songstencil resolve hold-the-line.songstencil.json
 ```
 
-The resolved listing is meant to be read by a person: one block per song bar, with the instance, the harmony and each part's bar as a music string with every inherited value shown. The layout below is illustrative.
+The resolved listing is meant to be read by a person: one block per song bar, with the instance, the harmony and each part's bar as a music string with every inherited value shown. An excerpt of the real output (the full listing is [examples/hold-the-line/generated/hold-the-line.resolved.txt](../examples/hold-the-line/generated/hold-the-line.resolved.txt)):
 
 ```
 Hold the Line (spec example) · E minor · 4/4 · 92 bpm · 10 bars
 
 bar 8   chorus.2 bar 1   C
-  vox   mf   G4:1/2 A4:1/2                      Let go /
+  vox   mf   G4:1/2 A4:1/2                                Let go /   (override 1, 2)
   lead  mf   R
-  gtr   ff   {C}:1                              strum8, C-open
+  gtr   ff   {C}:1                                        strum8, C-open   (override 0)
 
 bar 9   chorus.2 bar 2   D | Em
-  vox   mf   B4:1/2 D5:1/4 R:1/4                right now //     (override 1, 2)
-  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak@chorus.2 …
-  gtr   ff   {D}:1/2 {Em}:1/2                   strum8, D-open, Em-open
+  vox   mf   B4:1/2 D5:1/4 R:1/4                          right now //   (override 1, 2)
+  lead  mf   E5:1/4@s1f12 G5:1/4(bend=0>2)@s1f15#hook-peak E5:1/8@s1f12 D5:1/8(pull)@s1f10 B4:1/4(vib)@s2f12
+  gtr   ff   {D}:1/2 {Em}:1/2                             strum8, D-open, Em-open   (override 0)
 ```
 
 `resolve --json` prints the full resolved form instead ([core.md](core.md), section 6).
@@ -216,8 +221,8 @@ songstencil export sketch.songstencil.json --to midi --parts gtr --bars chorus.2
 
 | Option | Meaning | Spec |
 | --- | --- | --- |
-| `--to midi` | Output format | §22.1 |
-| `--split parts` | One file per part, each with the tempo map and markers | §22.1 |
+| `--to midi\|musicxml\|chart\|lyrics\|tab` | Output format | §22.1, §22.3, §22.4 |
+| `--split parts` | One file per part, each with the tempo map and markers (MIDI only) | §22.1 |
 | `--no-feel` | Written timing only: no swing, offset or humanize | §22.1 |
 | `--parts`, `--bars` | Partial selection (section 4) | §18.5 |
 | `--show-gaps` | Also list unfinished material outside the selection | §18.5 |
