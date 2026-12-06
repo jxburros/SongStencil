@@ -45,6 +45,15 @@ No versions have been released yet.
 
 ### Changed in the specification
 
+- Specification and JSON Schema reconciled (`docs/spec-status.md` section 4.3):
+  - §18.5: a draft must pass validation stages 1 to 4; seven completeness codes become warnings in a draft and keep their codes.
+  - §18.1, §18.3: stage 2 failures that have their own code are reported under it; new code `E-SCHEMA` for the rest; `jxm` migration runs before stage 2.
+  - §8.2, §5.3: a section event carries exactly one change; the pickup is bar 0 in position objects.
+  - §11.3: a custom modifier's value is a flag, integer, string or list of those, no longer "any".
+  - §5.1: a signed fraction never has a leading `+`. §5.2, §5.4, §5.5, §16.2, §16.6: zero is excluded where it has no meaning.
+  - §16.4: pattern definitions require `kind`, `grid` and `steps`; `strum4` and `block` are built-in ids and cannot be defined.
+  - §15.2: `insert` accepts an expanded bar; `set` needs at least one value. §16.8: keyswitch names may be custom techniques.
+  - Schema now rejects: a leading `+` on a signed fraction; unprefixed custom instrument names; unknown instruments, `base` values and drum names; `auto: true` in `fingering`; malformed timestamps; unknown keyswitch names; an empty `set`; definitions of `strum4` or `block`. It no longer requires `pickup` in the object form of `chords`, which is a stage 5 check as it is for parts.
 - §17.4: the reference fingering cost now starts the hand at the nut, so the first fretted onset costs its lowest fret. Before, `A3 D4` resolved to seventh position; now it resolves to `s3f2`, `s2f3`. No released file is affected.
 - §22.1: tick rounding is no longer called the only rounding; a MIDI tempo also rounds to whole microseconds.
 

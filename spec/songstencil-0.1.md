@@ -248,6 +248,7 @@ All time in Song Stencil is an exact fraction of a whole note, placed by bar and
 - A **fraction** is a string `"n/d"` or `"n"`, with integer `n ≥ 0` and integer `d ≥ 1`. Examples: `"1/4"` (quarter), `"3/8"` (dotted quarter), `"1/12"` (eighth-note triplet), `"0"`, `"1"` (whole).
 - Canonical fractions are fully reduced, with no sign, no spaces, and `d` omitted when it is 1 (`"2/4"` is written `"1/2"`; `"4/4"` is written `"1"`).
 - Readers MUST accept unreduced fractions and reduce them. Decimals (`"0.25"`) are invalid.
+- Where this spec calls a quantity signed (`shift.by`, §15.2; `render.offset`, §16.6), a negative value has a leading `-`. A `+` is never written.
 - Arithmetic on fractions MUST be exact (rational). Implementations SHOULD use a big-integer or 64-bit rational type and MUST reject a result whose denominator exceeds 2^31.
 
 | Written note | Duration |
@@ -272,14 +273,14 @@ Tuplets are expressed only by their fraction. Notation exporters infer tuplet br
 { "sig": "7/8", "groups": [2, 2, 3] }
 ```
 
-- `sig` is `"<beats>/<unit>"`, `unit` a power of two from 1 to 64. Bar length = beats × (1/unit): `"4/4"` → `1`, `"3/4"` → `3/4`, `"6/8"` → `3/4`, `"7/8"` → `7/8`.
-- `groups` (optional) lists beat groupings in `unit` counts; it MUST sum to `beats`. Defaults: simple meters group by 1; `6/8`, `9/8`, `12/8` group by 3. Groupings guide beaming, accent rules and swing; they never change bar length.
+- `sig` is `"<beats>/<unit>"`, `beats` an integer ≥ 1, `unit` a power of two from 1 to 64. Bar length = beats × (1/unit): `"4/4"` → `1`, `"3/4"` → `3/4`, `"6/8"` → `3/4`, `"7/8"` → `7/8`.
+- `groups` (optional) lists beat groupings in `unit` counts; each entry is an integer ≥ 1 and the list MUST sum to `beats`. Defaults: simple meters group by 1; `6/8`, `9/8`, `12/8` group by 3. Groupings guide beaming, accent rules and swing; they never change bar length.
 - `3/4` and `6/8` have the same bar length but different groupings; they are different meters and MUST NOT be interchanged.
 
 ### 5.3 Positions
 
 - Inside a bar, an event's **offset** is the fraction of a whole note from the bar's start. The first event is at `"0"`. Offset + duration of every event in a voice MUST end exactly at the bar length.
-- **Section bars** are numbered from 1 within their section. **Song bars** are numbered from 1 across the unrolled arrangement and are always computed, never stored.
+- **Section bars** are numbered from 1 within their section. A pickup (§5.5) is section bar 0 wherever a position object or a tool output needs a number; paths call it `pickup` (§13.1). **Song bars** are numbered from 1 across the unrolled arrangement and are always computed, never stored.
 - Human-facing tools SHOULD show beats ("bar 5, beat 2.5"); the file stores offsets (`bar 5` + `"3/8"` in 4/4).
 - A **song position** is `{ "bar": <song bar>, "offset": "<fraction>" }`; a **section position** is `{ "bar": <section bar>, "offset": "<fraction>" }` used inside sections and paths.
 
@@ -290,7 +291,7 @@ Tuplets are expressed only by their fraction. Notation exporters infer tuplet br
 { "bpm": 60, "unit": "3/8" }
 ```
 
-- `bpm` is an integer or a fraction string for non-integer tempos (`"181/2"` = 90.5). `unit` is the beat note the bpm counts. `unit` defaults to `"1/4"`.
+- `bpm` is an integer or a fraction string for non-integer tempos (`"181/2"` = 90.5). `unit` is the beat note the bpm counts. `unit` defaults to `"1/4"`. Both MUST be greater than zero.
 - Tempo changes are **events** inside a section (§8.2):
 
 ```json
@@ -304,7 +305,7 @@ Tuplets are expressed only by their fraction. Notation exporters infer tuplet br
 
 ### 5.5 Pickups (anacrusis)
 
-A section MAY declare `"pickup": "<fraction>"`: a partial bar 0 before bar 1, shorter than a full bar. Pickup content is written in each part's `pickup` field (§8.1). In the arrangement the pickup is played as its own short bar between the previous instance and this one; it is never merged into the previous instance's last bar. Notation exporters render it as an anacrusis; MIDI export writes a short bar with its own time signature event.
+A section MAY declare `"pickup": "<fraction>"`: a partial bar 0 before bar 1, longer than zero and shorter than a full bar. Pickup content is written in each part's `pickup` field (§8.1). In the arrangement the pickup is played as its own short bar between the previous instance and this one; it is never merged into the previous instance's last bar. Notation exporters render it as an anacrusis; MIDI export writes a short bar with its own time signature event.
 
 ### 5.6 Feel is not timing
 
@@ -495,6 +496,8 @@ A part entry is either `"tacet"` (the part rests for the whole section, pickup i
 ```
 
 - Meter changes MUST be at offset `0`. Key and tempo changes MAY be at any offset.
+- Each event object carries exactly one of `meter`, `key` or `tempo`. Several changes at one position are several events.
+- An event in the pickup uses bar `0`.
 - Events are sorted by position. Two events of the same kind at the same position are an error.
 
 ### 8.3 Arrangement and instances
@@ -736,7 +739,7 @@ Rules: `hammer`, `pull` and flag `slide` MUST connect two notes on the same stri
 | `pattern` | pattern id | Strum or pick pattern for a chord-symbol event (§16.4) |
 | `voicing` | voicing id | Voicing for a chord-symbol event (§16.5) |
 | `cue` | flag | Cue-size note: printed, not rendered |
-| `x-<vendor>.<name>` | any | Custom modifier (§20) |
+| `x-<vendor>.<name>` | flag, integer, string, or a list of integers and strings | Custom modifier (§20). The value has to be writable in a music string (§9.5), so it cannot be an object |
 
 ### 11.4 Dynamics
 
@@ -920,13 +923,13 @@ Every change to a song — from an instance override, an app's edit, or an AI pr
 | Op | Fields | Effect |
 | --- | --- | --- |
 | `replace` | `with`: music string(s) or expanded bar(s) | Replace the targeted bar(s) or event. Bar count MUST match the target range |
-| `set` | any of `dynamics`, `pattern`, `voicing`, `mods`, `render`, `meter`, `key`, `tempo` | Set values at the target's level (§14.1). `mods` is an expanded modifier object (§10.2) merged into each targeted event: a named modifier replaces the event's value for that name |
+| `set` | at least one of `dynamics`, `pattern`, `voicing`, `mods`, `render`, `meter`, `key`, `tempo` | Set values at the target's level (§14.1). `mods` is an expanded modifier object (§10.2) merged into each targeted event: a named modifier replaces the event's value for that name |
 | `unset` | `keys`: array | Remove values so the level above applies again |
 | `transpose` | `by`: semitones (integer); `spelling`: `key` (respell for the key in effect, default), `sharps`, `flats`, `keep` | Move pitches. Chord symbols in the harmony track move only if the target includes `chords` |
 | `octave` | `by`: integer octaves | Shorthand for `transpose` by 12 × n, spelling `keep` |
 | `shift` | `by`: signed fraction | Move events in time within their bars. Events pushed past a barline are an error unless `spill: true`, which carries them into the next bar and re-validates both |
 | `scale` | `factor`: fraction > 0 | Multiply durations and offsets, measured from the start of the target (augmentation or diminution). The target MUST be whole bars and the bar count never changes: with a factor below 1 the freed time at the end is filled with rests; with a factor above 1 anything pushed past the end of the target MUST be rest and is dropped, otherwise the operation fails. A scaled note that crosses a barline is split into tied notes |
-| `insert` | `events`: music string | Insert events at the target, which MUST be a point path (§13.1), replacing an equal span of rest in that voice; error if the span is not rest. New sung notes in a part with lyrics need a matching `lyrics` change (§12.3) |
+| `insert` | `events`: music string or expanded bar (§10.1) | Insert events at the target, which MUST be a point path (§13.1), replacing an equal span of rest in that voice; error if the span is not rest. New sung notes in a part with lyrics need a matching `lyrics` change (§12.3) |
 | `delete` | — | Replace targeted events with rests of the same duration |
 | `tacet` | — | Make the targeted part rest for the whole instance or section |
 | `lyrics` | `bars`: syllable strings; `pickup`: syllable string (optional) | Replace lyric bars for the targeted vocal part, and the pickup's lyric when `pickup` is given |
@@ -974,7 +977,7 @@ Render settings are keys of a `render` object (part level, §7.1) or of section-
 "render": { "velocity": { "pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112, "fff": 124 } }
 ```
 
-- Velocities above are the defaults. Hairpins interpolate linearly by written position between the two marks. `sfz` = `ff` for one event.
+- Velocities above are the defaults. Each entry is an integer 1–127. Hairpins interpolate linearly by written position between the two marks. `sfz` = `ff` for one event.
 - Event modifiers then adjust (`acc` +20 etc., §11.1), clamped to 1–127. `vel` replaces the result outright.
 
 ### 16.3 Articulation and length
@@ -1005,6 +1008,7 @@ Render settings are keys of a `render` object (part level, §7.1) or of section-
 - The "top four strings" of `d` and `u` are the four highest-pitched strings the voicing uses.
 - A pick step that names a string the voicing does not use plays nothing, like `-`, and the conversion report lists it as `omitted` (§22).
 - Spec defaults: `strum4` (`D D D D` on 1/4) for strummed parts, `block` (all notes together, held) for keyboard parts.
+- A pattern definition requires `kind` (`strum` or `pick`), `grid` and `steps`; `spread` and `accent` are optional. `strum4` and `block` are built-in ids: they are used by name without a definition, and a file MUST NOT define a pattern with either id. `block` is not a `kind`.
 
 ### 16.5 Voicings
 
@@ -1027,7 +1031,7 @@ A chord-symbol event uses, in order: its `voicing` modifier, the cascade's `voic
 }
 ```
 
-- **Swing**: within each pair of `unit` notes, the off-beat note starts late so the pair's lengths are in `ratio` (`2/1` = triplet swing, `3/2` = light). Swing applies to events whose written offset falls on an off-beat `unit` position. Off by default.
+- **Swing**: within each pair of `unit` notes, the off-beat note starts late so the pair's lengths are in `ratio` (`2/1` = triplet swing, `3/2` = light). `unit` and `ratio` MUST be greater than zero. Swing applies to events whose written offset falls on an off-beat `unit` position. Off by default.
 - **Offset** (push and pull): constant shift of rendered onsets; negative = ahead of the beat. Default `0`.
 - **Humanize**: random onset deviation up to ±`timing` and velocity deviation up to ±`velocity`. Off by default. In place of the object, `humanize` MAY be a preset name: `light` = `{ "timing": "1/512", "velocity": 4 }`, `medium` = `{ "timing": "1/256", "velocity": 8 }`, `heavy` = `{ "timing": "1/128", "velocity": 12 }`. The `humanize` operation (§15.2) writes the preset name.
 
@@ -1051,7 +1055,7 @@ Every random value is drawn from a deterministic generator: SplitMix64 seeded wi
 | `letring` | Note held until its string sounds again or the instance ends |
 | `trem` | Repeated notes at the given subdivision |
 
-`render.keyswitch` is an object mapping a technique name (`pm`, `dead`, `harm`) to a MIDI note number (integer 0–127). When set, the exporter sounds that note on the part's channel immediately before each affected event and lists it in the conversion report as `requires-setup` (§22). It is absent by default.
+`render.keyswitch` is an object mapping a technique name (`pm`, `dead`, `harm`, or a custom technique `x-<vendor>.<name>`) to a MIDI note number (integer 0–127). When set, the exporter sounds that note on the part's channel immediately before each affected event and lists it in the conversion report as `requires-setup` (§22). It is absent by default.
 
 **Pitch-bend curves.** `bend`, `vib` and `slide` are written as MIDI pitch-bend events by these rules, so two implementations produce the same events:
 
@@ -1136,6 +1140,10 @@ A validator returns errors and warnings. Full-song delivery requires zero errors
 
 Validators MUST report every problem found, not just the first, each with a code, a path and a message.
 
+Migration of the prototype `jxm` marker (§3) runs before stage 2, so the schema only ever sees the `songstencil` key.
+
+The schema checks some rules that have their own code. A stage 2 failure is reported under that code, not as a generic schema failure: a malformed fraction is `E-FRACTION`; a malformed pitch or other patterned string is `E-SYNTAX`; an unknown instrument, drum name or keyswitch technique is `E-VOCAB`; a missing `global` field is `E-GLOBAL`; an empty arrangement is `E-ARRANGEMENT-EMPTY`; a malformed instance id is `E-INSTANCE-ID`; an array-form `chords` in a section that declares a pickup is `E-PICKUP-MISSING`. Any other stage 2 failure is `E-SCHEMA`.
+
 ### 18.2 Completeness rules (errors)
 
 | Code | Rule |
@@ -1143,7 +1151,7 @@ Validators MUST report every problem found, not just the first, each with a code
 | `E-PART-MISSING` | A section's `parts` lacks an entry for a declared part |
 | `E-PART-UNKNOWN` | A section's `parts` names a part that is not declared |
 | `E-BAR-COUNT` | A part's `bars` (counting shorthands) or the harmony track's bars do not equal the section's `bars` |
-| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string (for the harmony track, `chords` is not in its object form, §8.1) |
+| `E-PICKUP-MISSING` | The section declares a pickup but a non-tacet part or the harmony track has no `pickup` string, or `chords` is not in its object form (§8.1) |
 | `E-BAR-SUM` | A voice's durations in a bar do not equal the bar length in effect (or the pickup length) |
 | `E-TIE-DANGLING` | A `tie` has no following note of the same pitch in the same voice and part |
 | `E-LYRIC-COUNT` | A lyric bar's syllables do not match that bar's sung onsets |
@@ -1157,6 +1165,7 @@ Validators MUST report every problem found, not just the first, each with a code
 | Code | Rule |
 | --- | --- |
 | `E-SYNTAX` | A string fails its grammar |
+| `E-SCHEMA` | An object does not match the JSON Schema and no more specific code applies: unknown key, wrong type, missing required field (§18.1) |
 | `E-FRACTION` | Decimal, negative or zero-denominator fraction |
 | `E-PITCH-RANGE` | Pitch outside MIDI 0–127 |
 | `E-VOCAB` | Unknown modifier, articulation, technique, drum, quality or instrument |
@@ -1189,7 +1198,7 @@ Validators MUST report every problem found, not just the first, each with a code
 
 ### 18.5 Drafts
 
-With `meta.draft: true`, editors may save incomplete material and display completeness issues as warnings. A normal full-song export MUST refuse a draft with `E-DRAFT` and list outstanding issues.
+With `meta.draft: true`, editors may save incomplete material. A draft MUST still pass stages 1 to 4: it is well-formed JSON, matches the schema, and its strings and references resolve. Only the stage 5 rules are relaxed. In a draft, `E-PART-MISSING`, `E-BAR-COUNT`, `E-BAR-SUM`, `E-TIE-DANGLING`, `E-LYRIC-COUNT`, `E-HAIRPIN-OPEN` and a missing `pickup` string (`E-PICKUP-MISSING`) keep their codes and are reported with severity `warning`. `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-PART-UNKNOWN` and the array-or-object form of `chords` describe the file's shape and stay errors, so every draft has a title, a key, meter and tempo, at least one part, one section and one instance. A normal full-song export MUST refuse a draft with `E-DRAFT` and list outstanding issues.
 
 For a partial preview or export the caller MUST explicitly select named parts and instance bars. Resolve inherited tempo, meter, key, dynamics, overrides, harmony, tuning and any other dependencies needed for those bars before rendering. Validate this selection with normal error severity, including complete bars, aligned lyrics and referenced material. If a boundary cuts a tie, ramp or technique whose performance cannot be reconstructed, reject the selection with `E-SELECTION` at the affected path and suggest the needed range in the diagnostic's `hint`. An invalid global setting or unresolved dependency blocks output even if its source is outside the selection. Unrelated unfinished parts or later bars do not block it.
 
@@ -1215,7 +1224,7 @@ Each error or warning is an object:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `severity` | yes | `error` or `warning` |
+| `severity` | yes | `error` or `warning`. A `W-` code is always a warning. An `E-` code is an error, except the completeness codes a draft relaxes (§18.5) |
 | `code` | yes | A code from §18.2–§18.4 |
 | `path` | yes | The narrowest path (§13.1) that names the problem; `song` when none is narrower |
 | `message` | yes | One sentence for a person. Its wording is not part of conformance |

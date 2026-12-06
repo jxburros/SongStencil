@@ -251,7 +251,7 @@ Import and Export cover several formats. While none exists the cell holds one st
 
 | Feature | Spec | Parsing | Validation | Playback | Import | Export | Fixture / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Stage 1-2: JSON and schema | §18.1 | not started | not started | n/a | n/a | n/a | none yet. Needs `songstencil-0.1.schema.json`; unknown non-`x-` keys rejected |
+| Stage 1-2: JSON and schema | §18.1 | not started | not started | n/a | n/a | n/a | none yet. Schema published and reconciled with the spec; failures map to their own code or `E-SCHEMA` (§18.1) |
 | Stage 3-4: grammar and references | §18.1 | not started | not started | n/a | n/a | n/a | none yet |
 | Stage 5: completeness rules | §18.2 | n/a | not started | n/a | n/a | n/a | none yet. All `E-*` completeness codes |
 | Stage 6: musical sanity warnings | §18.1, §18.4 | n/a | not started | n/a | n/a | n/a | none yet. All `W-*` codes |

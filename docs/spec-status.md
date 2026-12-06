@@ -10,13 +10,13 @@ This is a review of the [specification](../spec/songstencil-0.1.md) against ever
 - **What exists is the specification and four kinds of artifact built from it:** the JSON Schema, the default voicing table, 22 conformance fixtures, and the documents. Only the schema is executable, and it covers validation stage 2 of six.
 - **Every expected output in `fixtures/` was derived by hand or by a throwaway script.** None has been produced or checked by a Song Stencil implementation.
 - **Two handoff items cannot be done in this repository:** the MuseScore export and the Pro Tools session. Both need a person with that software.
-- The decisions the handoff documents first made on their own are now in the specification (section 4.1). What still differs is listed in sections 4.2 to 4.5.
+- The decisions the handoff documents first made on their own are now in the specification (section 4.1), and the JSON Schema and the specification agree (section 4.3). What still sits outside the specification is listed in sections 4.2, 4.4 and 4.5.
 
 ## 2. What has been implemented
 
 | Artifact | What it covers | How it was checked |
 | --- | --- | --- |
-| [`spec/songstencil-0.1.schema.json`](../spec/songstencil-0.1.schema.json) | Stage 2 (§18.1): the shape of every object in §3 to §8, §10, §11.4, §12.1, §13.2, §15, §16 and §20, with unknown keys rejected and `x-` keys allowed everywhere | Both specification examples (§1.5, §23) and all 22 fixture inputs validate. An independent pass mutated the §1.5 example to confirm each rule group rejects what it should |
+| [`spec/songstencil-0.1.schema.json`](../spec/songstencil-0.1.schema.json) | Stage 2 (§18.1): the shape of every object in §3 to §8, §10, §11.4, §12.1, §13.2, §15, §16 and §20, with unknown keys rejected and `x-` keys allowed everywhere | Both specification examples (§1.5, §23) and all 22 fixture inputs validate. An independent pass altered the §1.5 example to confirm each rule group rejects what it should; the 17 disagreements it found are reconciled (section 4.3) |
 | [`spec/voicings-0.1.json`](../spec/voicings-0.1.json) | §17.5 default voicings: 279 shapes for six-string guitar, standard tuning | A script checked every entry for chord tones, bass note and fret span. Draft; not reviewed by a guitarist |
 | [`fixtures/`](../fixtures/README.md), 22 fixtures | §9.4, §12.2, §14.2, §15.4, §16.3, §16.4, §16.8, §16.9, §17.4, §18.2, §18.3, §18.5, and the examples of §1.5 and §23 | Inputs pass the schema. Expected outputs are hand-derived and unverified |
 | [`spec/cheat-sheet.md`](../spec/cheat-sheet.md), [`spec/migration.md`](../spec/migration.md) | Non-normative summaries of §9 to §15 and §3 | Compared line by line with the specification in this audit |
@@ -32,7 +32,7 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 | --- | --- | --- |
 | 0. Conformance fixtures | Partly written, never run | 22 fixtures. No test runner |
 | 1. Core library: fractions, pitches, chords, music-string parser and printer, expanded ↔ compact | Not started | Contract in [core.md](core.md) |
-| 2. JSON Schema and validator with every §18 code | Schema done; validator not started | 9 of 28 error codes and 0 of 8 warning codes have a fixture (section 3.3) |
+| 2. JSON Schema and validator with every §18 code | Schema done; validator not started | 9 of 29 error codes and 0 of 8 warning codes have a fixture (section 3.3) |
 | 3. Canonical formatter and `songHash` | Not started | No `expected.canonical.json` exists |
 | 4. Resolver: cascade, overrides, unrolling, resolved form | Not started | Layout in §10.4; three small `expected.resolved.json` |
 | 5. Fingering resolver | Not started | Rule in §17.4, table, three fixtures |
@@ -75,7 +75,7 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 | | Codes |
 | --- | --- |
 | Have a fixture | `E-BAR-SUM`, `E-TIE-DANGLING`, `E-LYRIC-COUNT`, `E-OVERRIDE`, `E-REF` (as a cause), `E-LOCKED`, `E-CHANNELS`, `E-SELECTION`, `E-DRAFT` |
-| No fixture | `E-PART-MISSING`, `E-PART-UNKNOWN`, `E-BAR-COUNT`, `E-PICKUP-MISSING`, `E-HAIRPIN-OPEN`, `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-SYNTAX`, `E-FRACTION`, `E-PITCH-RANGE`, `E-VOCAB`, `E-POSITION`, `E-LEGATO-STRING`, `E-UNPLAYABLE`, `E-TAG-DUP`, `E-REPEAT-START`, `E-METER-OFFSET`, `E-VERSION`, and all eight `W-` codes |
+| No fixture | `E-PART-MISSING`, `E-PART-UNKNOWN`, `E-BAR-COUNT`, `E-PICKUP-MISSING`, `E-HAIRPIN-OPEN`, `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-SCHEMA`, `E-SYNTAX`, `E-FRACTION`, `E-PITCH-RANGE`, `E-VOCAB`, `E-POSITION`, `E-LEGATO-STRING`, `E-UNPLAYABLE`, `E-TAG-DUP`, `E-REPEAT-START`, `E-METER-OFFSET`, `E-VERSION`, and all eight `W-` codes |
 
 ### 3.4 Checklist, "First working studio handoff"
 
@@ -88,7 +88,7 @@ No box can be ticked: each needs an implementation and a reproducible example.
 | MusicXML import | Rules, fixture specification | The code and the MuseScore export |
 | Reference guitar renderer | Voicing table, tie-break rule, six fixtures | The code; the preview and commit checks; a guitarist's review |
 | MIDI export | Rules, channel-limit fixtures | The code; a fixture for the full §23 export |
-| Conformance tests | All seven named cases have fixtures | A runner; the 27 codes in section 3.3 |
+| Conformance tests | All seven named cases have fixtures | A runner; the 28 codes in section 3.3 |
 | Studio acceptance | Procedure and record | The session |
 
 ## 4. Outside the specification, or different from it
@@ -130,38 +130,41 @@ The specification is a file format. These belong to tools and tests and are not 
 | [studio-acceptance.md](studio-acceptance.md) | The pass, pass-with-setup and fail outcomes |
 | `spec/voicings-0.1.json` | Its id scheme (`-open`, `-e<fret>`, `-a<fret>`, `-over-`), flat spelling of roots, and which chords it covers |
 
-### 4.3 Where the JSON Schema differs from the specification
+### 4.3 JSON Schema and specification, reconciled
 
-Found by running the schema against altered copies of the §1.5 example. None is fixed yet; each needs a decision on which side is right.
+An independent pass ran the schema against altered copies of the §1.5 example and found 17 places where the two disagreed. All are now reconciled. Each change was re-tested with an accepting and a rejecting example, and both specification examples, the README example and all 22 fixture inputs still validate.
 
-Stricter than, or different from, the specification:
+The specification was changed where the schema's reading was the better one:
 
-| Schema | Specification | Effect |
-| --- | --- | --- |
-| Root `required`, `arrangement` and `sections` `minItems: 1`, `global` `required`, and the pickup branch for `chords` apply always | §18.5 says a draft's completeness issues are warnings; §18.2 lists `E-GLOBAL`, `E-ARRANGEMENT-EMPTY` and `E-PICKUP-MISSING` as completeness rules | An incomplete draft fails stage 2 with a schema error, not a warning. §4's "at least one" supports the schema, so the specification is in tension with itself |
-| `sectionEvent` accepts exactly one of meter, key or tempo | §8.2 does not say an event carries only one | `{ "at", "key", "tempo" }` is rejected |
-| Custom modifier values are `true`, an integer, a string or an array of those | §11.3 gives the value of `x-<vendor>.<name>` as "any" | An object value is rejected |
-| Fraction and pitch patterns and the instance-id shape are checked at stage 2 | §18.1 puts grammar at stage 3; §18.3 names `E-FRACTION`, `E-SYNTAX`, `E-INSTANCE-ID` | These surface as schema failures unless the validator maps them to their codes |
-| `signedFraction` accepts a leading `+` | §5.1, §15.2 show unsigned and `-` forms only | `"+1/8"` is accepted |
-| `sectionPosition.bar` allows 0, "the pickup bar" | §5.3 numbers section bars from 1; §13.1 addresses a pickup as `pickup` | No text allows an event at bar 0. §10.4 and §18.5 now use 0 for the pickup in tool output and selections, which fits the schema; §8.2 should say whether events may sit there |
-| `patternDef` requires `kind`, `grid`, `steps`, with `kind` `strum` or `pick` | §16.4 states no required set and names a default `block` pattern | `block` cannot be written as a definition |
-| `op_insert.events` accepts an expanded bar | §15.2 says "music string" | Looser; consistent with §10.1 |
-| Zero is rejected for `bpm`, meter beats and groups, `pickup`, swing `unit` and `ratio`; velocity-map entries are 1–127 | Not stated | Sensible, unstated |
+| Was | Now |
+| --- | --- |
+| A draft's completeness issues were "warnings" (§18.5), yet the schema rejects a draft with no arrangement or `global` | §18.5: a draft must pass stages 1 to 4. Seven stage 5 codes are relaxed to warning severity and keep their codes; `E-GLOBAL`, `E-ARRANGEMENT-EMPTY`, `E-INSTANCE-ID`, `E-PART-UNKNOWN` and the form of `chords` stay errors |
+| Grammar was "stage 3", yet the schema checks fractions, pitches and instance ids | §18.1: a stage 2 failure that has its own code is reported under that code. New code `E-SCHEMA` for the rest |
+| §8.2 did not say an event carries one change | §8.2: exactly one of `meter`, `key`, `tempo` per event |
+| No text allowed an event in the pickup | §5.3, §8.2: the pickup is section bar 0 in position objects |
+| A custom modifier's value was "any" (§11.3) | §11.3: flag, integer, string, or a list of integers and strings, because it must be writable in a music string |
+| Zero values were not mentioned | §5.2, §5.4, §5.5, §16.2, §16.6: beats and groups ≥ 1; bpm, unit, pickup, swing unit and ratio > 0; velocities 1–127 |
+| Pattern definitions had no required fields, and `block` looked like a pattern kind | §16.4: `kind`, `grid`, `steps` required; `strum4` and `block` are built-in ids that a file must not define |
+| `insert` took a "music string" | §15.2: music string or expanded bar |
+| `set` took "any of" its fields | §15.2: at least one |
+| The `jxm` key had no place in validation | §18.1: migration runs before stage 2 |
 
-Looser than the specification, although a schema could check it:
+The schema was changed where the specification was already clear:
 
-| Rule | Specification | Schema |
-| --- | --- | --- |
-| Custom instrument names are `x-<vendor>.`-prefixed | §20.2 | Any key is accepted in `definitions.instruments` |
-| A `fingering` operation's `auto`, if present, is `false` | §15.2 | Any boolean |
-| A part entry needs `pickup` when the section declares one | §8.1, `E-PICKUP-MISSING` | Enforced for `chords` only |
-| `base` is a standard instrument; a part's `instrument` is standard or custom | §20.2, §7.2 | Any string |
-| Drum names are the closed list of §9.7 | §9.7 | Any string in `drum` and `drums` events |
-| Timestamps are RFC 3339 | §4.1 | `format: date-time`, which most validators do not enforce by default |
-| Keyswitch keys are technique names | §16.8 | Any key |
-| `set` sets at least one value | §15.2 implies it | An empty `set` passes |
+| Rule | Schema change |
+| --- | --- |
+| Signed fractions use `-` only (§5.1) | A leading `+` is rejected |
+| A missing `pickup` string is a completeness issue (§18.2) | The object form of `chords` no longer requires `pickup`, matching part entries. The array form is still rejected when the section declares a pickup |
+| Custom instrument names are `x-<vendor>.<name>` (§20.2) | Other keys in `definitions.instruments` are rejected |
+| `fingering` writes fixed positions (§15.2) | `auto: true` is rejected in that operation |
+| Instruments are the §7.2 list or a custom name (§7.1, §20.2) | `part.instrument` and a custom instrument's `base` are checked |
+| Drum names are the §9.7 list | Checked in `drum` and `drumset` events |
+| Timestamps are RFC 3339 (§4.1) | A pattern checks the shape, since most validators do not assert `format` |
+| Keyswitch keys are technique names (§16.8) | `pm`, `dead`, `harm` or a custom technique name |
+| `set` sets at least one value (§15.2) | An empty `set` is rejected |
+| `strum4` and `block` are built in (§16.4) | They cannot be keys of `definitions.patterns` |
 
-The schema has no rule for the legacy `jxm` key (§3) or for `manifest.json` (§3.2). That is consistent with migration running before stage 2 and with packages being proposed, and both are gaps to close when those features are built.
+Not in the schema, by design: `manifest.json` (§3.2). Packages are still proposed, and the manifest gets its own schema when they are built.
 
 ### 4.4 Companion documents
 
@@ -180,7 +183,6 @@ Places where a fixture or document depends on a reading of the specification tha
 
 | Where | Reading taken | Basis |
 | --- | --- | --- |
-| `drafts/full-export-refused`, `drafts/*/expected.diagnostics.json` | A draft's incomplete bar is reported with code `E-BAR-SUM` and severity `warning` | §18.5 "display completeness issues as warnings". The specification does not say an `E-` code may carry warning severity |
 | `render/*` | A guitar part whose only positions come from a voicing renders in `per-string` mode | §16.9 "whose notes have positions", confirmed by §23.3 |
 | `render/bend-against-ringing-string` | A `letring` note in the last bar ends at the end of the song | §16.8 "until its string sounds again or the instance ends" |
 | `fingering/held-string` | Two notes sounding together across voices must use different strings even when the first began earlier | §17.3 rule 2 |
@@ -196,9 +198,4 @@ Places where a fixture or document depends on a reading of the specification tha
 | Reference voicings | Draft table and fixtures published; open until reviewed by a guitarist and run |
 | Pass-specific repeats, mid-song tuning or capo changes, song-absolute editing, swing grid detail, lyric alignment across voices, production data | Open; nothing built depends on them yet |
 
-New questions raised by this audit:
-
-1. Should a draft be able to pass stage 2 when it lacks an arrangement, a global setting or a pickup string (section 4.3, first row)?
-2. May an `E-` code be reported at warning severity in a draft, or do drafts need their own presentation rule?
-3. May a section event sit in the pickup bar, and is it addressed as bar 0?
-4. Should `block` be a pattern `kind`?
+The four questions this audit first raised (drafts and stage 2, `E-` codes at warning severity, events in the pickup, `block` as a pattern kind) are settled in section 4.3.

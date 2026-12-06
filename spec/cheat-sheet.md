@@ -329,6 +329,7 @@ A lock covers its target and everything beneath it. An operation whose target ov
 | Pickup declared but a non-tacet part or the harmony track has no `pickup` string | `E-PICKUP-MISSING` |
 | Decimal, negative or zero-denominator fraction (`0.25`) | `E-FRACTION` |
 | Grammar failure (no duration, bad pitch, malformed string) | `E-SYNTAX` |
+| Unknown key, wrong type or missing required field with no more specific code | `E-SCHEMA` |
 | Unknown modifier, drum, chord quality or instrument | `E-VOCAB` |
 | Pitch outside MIDI 0 to 127 | `E-PITCH-RANGE` |
 | Fret does not give the written pitch, or names a missing string | `E-POSITION` |
