@@ -16,7 +16,7 @@ No implementation exists yet and the repository holds only documents, so no cell
 | `proposed` | Not yet part of the settled spec (open question, exclusion, or later work) |
 | `n/a` | The column does not apply to this feature |
 
-Rule: a cell may say `supported` only when it links to a passing fixture under `fixtures/` (the directory does not exist yet) and CI checks that claim. A feature described in the spec still needs an implementation and a reproducible example before it counts.
+Rule: a cell may say `supported` only when it links to a passing fixture under `fixtures/` and CI checks that claim. The fixtures that exist today have never been run, so they support no claim yet. A feature described in the spec still needs an implementation and a reproducible example before it counts.
 
 ## Columns
 
@@ -47,7 +47,7 @@ Import and Export cover several formats. While none exists the cell holds one st
 | Prototype `jxm` / `jxmPackage` migration | §3 | not started | not started | n/a | not started | n/a | none yet. `E-VERSION` for old and new markers with different values (equal values read the new one); preserves original file |
 | Package (`.songstencil.zip`, manifest, `exports/` hash) | §3.2 | proposed | proposed | n/a | n/a | proposed | none yet. Tracked individually; see Proposed table |
 | Draft flag and full-song export refusal | §3.3, §18.5 | not started | not started | n/a | n/a | not started | none yet. Full export must refuse drafts |
-| Partial selection (named parts and instance bars) | §18.5 | not started | not started | not started | n/a | not started | none yet. Selection syntax is CLI-defined; tie/ramp boundary rejection; report `partial: true` |
+| Partial selection (named parts and instance bars) | §18.5 | not started | not started | not started | n/a | not started | none yet. Selection syntax in [docs/cli.md](docs/cli.md); tie/ramp boundary rejection; report `partial: true` |
 
 ### Timing
 
@@ -279,7 +279,7 @@ Not settled in the v0.1 spec: open questions (§24.1), exclusions (§1.3), and l
 
 | Feature | Source | Status | Note |
 | --- | --- | --- | --- |
-| Reference voicing table and §17.4 tie-break fixtures | §24.1, §17.5 | `proposed` | Open; blocks claiming conforming automatic fingering |
+| Reference voicing table and §17.4 tie-break fixtures | §24.1, §17.5 | `proposed` | Draft table published in [spec/voicings-0.1.json](spec/voicings-0.1.json); tie-break examples in [docs/guitar-renderer.md](docs/guitar-renderer.md). Not reviewed by a guitarist and no fixture run, so still open |
 | Pass-specific repeats (lighter first/second ending syntax) | §24.1, §8.3 | `proposed` | Open; today requires separate instances |
 | Mid-song tuning or capo changes | §24.1, §7.3 | `proposed` | Open; v0.1 requires a separate part |
 | Editing through song-absolute paths (`song/bar 33`) | §24.1, §13.1 | `proposed` | Open; read-only in v0.1 |

@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-LYRIC-COUNT",
+      "path": "verse/lyrics/vox/bar 1"
+    }
+  ]
+}

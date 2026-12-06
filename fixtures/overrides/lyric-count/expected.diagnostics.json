@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-OVERRIDE",
+      "path": "chorus.2",
+      "index": 1,
+      "cause": {
+        "code": "E-LYRIC-COUNT",
+        "path": "chorus.2/lyrics/vox/bar 2"
+      }
+    }
+  ]
+}

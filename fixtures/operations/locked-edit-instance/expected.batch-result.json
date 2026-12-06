@@ -1,0 +1,11 @@
+{
+  "applied": false,
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-LOCKED",
+      "path": "chorus.2/lead/bar 2",
+      "index": 0
+    }
+  ]
+}

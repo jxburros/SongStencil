@@ -1,0 +1,9 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-TIE-DANGLING",
+      "path": "intro/keys/bar 1/@1/2"
+    }
+  ]
+}

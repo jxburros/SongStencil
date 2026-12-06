@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-OVERRIDE",
+      "path": "intro.2",
+      "index": 0,
+      "cause": {
+        "code": "E-REF",
+        "path": "intro.2/keys/bar 3"
+      }
+    }
+  ]
+}

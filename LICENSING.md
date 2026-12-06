@@ -9,7 +9,7 @@ This repository holds three kinds of work, and each has its own terms. This file
 | Work | Where | Terms | SPDX |
 | --- | --- | --- | --- |
 | Implementation: source code, build scripts, test harness | `packages/`, tooling (planned) | MIT License, see [LICENSE](LICENSE) | `MIT` |
-| JSON Schema and conformance fixtures | `spec/*.schema.json`, `fixtures/` (planned) | MIT License, so they can be bundled into any implementation | `MIT` |
+| JSON Schema, default voicing table and conformance fixtures | `spec/*.schema.json`, `spec/voicings-*.json`, `fixtures/` | MIT License, so they can be bundled into any implementation | `MIT` |
 | Specification text and companion documents | `spec/*.md`, `README.md`, `SUPPORT.md`, other documentation | Creative Commons Attribution 4.0 International (proposed) | `CC-BY-4.0` |
 | Example music: compositions, lyrics, song files and everything generated from them | `examples/` (planned), songs embedded in the specification and README | Creative Commons Attribution 4.0 International (proposed) | `CC-BY-4.0` |
 | Third-party material | wherever it sits | Its own licence, recorded in the register below | per item |

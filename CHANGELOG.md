@@ -24,6 +24,9 @@ No versions have been released yet.
 - `LICENSING.md` covering rights for code, specification and example music.
 - `CONTRIBUTING.md` and this changelog.
 - Repository checklist (`Song-Stencil-Repo-Checklist.md`).
+- Studio handoff documents in `docs/`: contracts for the shared core, the CLI (exit codes, file naming, partial-selection syntax, conversion report), MusicXML import, the reference guitar renderer and MIDI export, plus the studio acceptance procedure and record. Each lists the decisions it makes beyond the specification.
+- Draft default guitar voicing table, `spec/voicings-0.1.json`: 267 shapes for six-string guitar in standard tuning (§17.5).
+- Conformance fixtures in `fixtures/`: 10 inputs with hand-derived expected results, covering incomplete bars, lyric counts, ties across bars, dangling overrides and locked edits. Not yet run by any implementation.
 
 ### Changed
 
@@ -57,4 +60,4 @@ Clarifications in `spec/songstencil-0.1.md` that resolve inconsistencies; compan
 
 ### Not yet available
 
-No implementation, CLI, fixtures or release exists.
+No implementation, CLI, test runner or release exists. Fixtures for channel limits and draft selection boundaries wait on a specification decision (`fixtures/README.md`), and the MuseScore import fixture and the studio acceptance session have not been made.
