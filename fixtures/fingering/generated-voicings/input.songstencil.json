@@ -1,0 +1,73 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Generated voicings for ukulele, mandolin and bass"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 100,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "uke",
+      "name": "Ukulele",
+      "instrument": "ukulele"
+    },
+    {
+      "id": "mando",
+      "name": "Mandolin",
+      "instrument": "mandolin"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "instrument": "bass.electric"
+    }
+  ],
+  "sections": [
+    {
+      "id": "verse",
+      "name": "Verse",
+      "bars": 2,
+      "chords": [
+        "C:1/2 Am:1/2",
+        "F:1/2 G7:1/2"
+      ],
+      "parts": {
+        "uke": {
+          "bars": [
+            "{C}:1/2 {Am}:1/2",
+            "{F}:1/2 {G7}:1/2"
+          ]
+        },
+        "mando": {
+          "bars": [
+            "{C}:1/2 {Am}:1/2",
+            "{F}:1/2 {G7}:1/2"
+          ]
+        },
+        "bass": {
+          "bars": [
+            "{C}:1/2 {Am}:1/2",
+            "{F}:1/2 {G7}:1/2"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "verse.1",
+      "section": "verse"
+    }
+  ]
+}

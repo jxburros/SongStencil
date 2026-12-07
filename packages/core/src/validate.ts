@@ -201,6 +201,9 @@ export function checkSection(song: Song, section: any, startMeter: any, scope: s
         }
         const notes: { pitch: string; pos: any }[] =
           e.type === "note" ? [{ pitch: e.pitch!, pos: e.position }] : e.type === "chord" ? e.pitches!.map((x, i) => ({ pitch: x, pos: e.positions?.[i] })) : [];
+        const limit = strings ? strings.tuning.length : info.polyphony;
+        if (limit !== undefined && e.type === "chord" && notes.length > limit && !info.drums)
+          out.stage6.push(diag("W-POLYPHONY", path, `${notes.length} notes at once; ${p.id} (${info.name}) sounds at most ${limit}.`, { stage: 6 }));
         for (const n of notes) {
           const m = midiOf(n.pitch);
           if ((m < lo || m > hi) && !info.drums) out.stage6.push(diag("W-RANGE", path, `${n.pitch} is outside the part's range (${range[0]}–${range[1]}).`, { stage: 6 }));

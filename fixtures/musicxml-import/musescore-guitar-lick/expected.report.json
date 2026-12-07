@@ -1,0 +1,49 @@
+{
+  "songstencilReport": 1,
+  "tool": "songstencil 0.1.0",
+  "format": "musicxml",
+  "direction": "import",
+  "source": "input.musicxml",
+  "songHash": "93c6fd78c3b0cf6ecbadf47d1768109ef7966525402d0b2f0b07668a6b2b222f",
+  "outputs": [],
+  "scope": {
+    "partial": false,
+    "parts": [
+      "electric-guitar"
+    ]
+  },
+  "entries": [
+    {
+      "path": "*/electric-guitar",
+      "category": "inferred",
+      "explanation": "Electric Guitar is guitar.electric (from name \"Electric Guitar\")."
+    },
+    {
+      "path": "*/electric-guitar",
+      "category": "inferred",
+      "explanation": "The TAB staff's string and fret numbers are joined to the notes of the standard staff; the TAB staff's duplicate notes are not imported."
+    },
+    {
+      "path": "measure 2/electric-guitar",
+      "category": "inferred",
+      "explanation": "A slur between two notes on string 1 is read as a pull-off."
+    },
+    {
+      "path": "song",
+      "category": "inferred",
+      "explanation": "A chord symbol lasts until the next one, across bars that have none."
+    }
+  ],
+  "summary": {
+    "parts": 1,
+    "sections": 1,
+    "instances": 1,
+    "bars": 2,
+    "notes": 5,
+    "positionsSupplied": 5,
+    "positionsPreserved": 5,
+    "techniques": {
+      "pull": 1
+    }
+  }
+}

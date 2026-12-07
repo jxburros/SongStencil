@@ -1,45 +1,9 @@
 // Closed vocabularies of v0.1: instruments (§7.2), drums (§9.7, §22.1), modifiers (§11), dynamics (§11.4, §16.2).
 
-export interface InstrumentInfo {
-  range: [string, string];
-  octaveUp: boolean; // written an octave above sounding (§7.2)
-  program: number; // General MIDI program, 0-127 (§22.1)
-  placeholderProgram?: boolean;
-  strings?: { tuning: string[]; frets: number };
-  drums?: boolean;
-  clef: "treble" | "bass" | "percussion";
-  family: "guitar" | "bass" | "keys" | "voice" | "strings" | "drums" | "other";
-}
+import { INSTRUMENTS, type InstrumentInfo } from "./instruments.js";
+export { INSTRUMENTS, INSTRUMENT_IDS, GM_PROGRAMS, writtenOffset, type InstrumentInfo, type InstrumentFamily } from "./instruments.js";
 
 const STD = ["E2", "A2", "D3", "G3", "B3", "E4"];
-
-export const INSTRUMENTS: Record<string, InstrumentInfo> = {
-  "guitar.acoustic": { range: ["E2", "E6"], octaveUp: true, program: 25, strings: { tuning: STD, frets: 20 }, clef: "treble", family: "guitar" },
-  "guitar.electric": { range: ["E2", "E6"], octaveUp: true, program: 27, strings: { tuning: STD, frets: 22 }, clef: "treble", family: "guitar" },
-  "guitar.nylon": { range: ["E2", "E6"], octaveUp: true, program: 24, strings: { tuning: STD, frets: 20 }, clef: "treble", family: "guitar" },
-  "guitar.12string": { range: ["E2", "E6"], octaveUp: true, program: 25, strings: { tuning: STD, frets: 20 }, clef: "treble", family: "guitar" },
-  "bass.electric": { range: ["E1", "G4"], octaveUp: true, program: 33, strings: { tuning: ["E1", "A1", "D2", "G2"], frets: 20 }, clef: "bass", family: "bass" },
-  "bass.acoustic": { range: ["E1", "G4"], octaveUp: true, program: 32, strings: { tuning: ["E1", "A1", "D2", "G2"], frets: 20 }, clef: "bass", family: "bass" },
-  ukulele: { range: ["C4", "A5"], octaveUp: false, program: 24, strings: { tuning: ["G4", "C4", "E4", "A4"], frets: 18 }, clef: "treble", family: "guitar" },
-  banjo: { range: ["C3", "A5"], octaveUp: false, program: 105, strings: { tuning: ["G4", "D3", "G3", "B3", "D4"], frets: 22 }, clef: "treble", family: "guitar" },
-  piano: { range: ["A0", "C8"], octaveUp: false, program: 0, clef: "treble", family: "keys" },
-  "keys.electric": { range: ["A0", "C8"], octaveUp: false, program: 4, clef: "treble", family: "keys" },
-  organ: { range: ["A0", "C8"], octaveUp: false, program: 16, clef: "treble", family: "keys" },
-  "synth.lead": { range: ["A0", "C8"], octaveUp: false, program: 80, clef: "treble", family: "keys" },
-  "synth.pad": { range: ["A0", "C8"], octaveUp: false, program: 88, clef: "treble", family: "keys" },
-  "synth.bass": { range: ["A0", "C8"], octaveUp: false, program: 38, clef: "bass", family: "keys" },
-  "strings.violin": { range: ["G3", "A7"], octaveUp: false, program: 40, clef: "treble", family: "strings" },
-  "strings.viola": { range: ["C3", "E6"], octaveUp: false, program: 41, clef: "treble", family: "strings" },
-  "strings.cello": { range: ["C2", "C6"], octaveUp: false, program: 42, clef: "bass", family: "strings" },
-  "voice.soprano": { range: ["C4", "C6"], octaveUp: false, program: 52, placeholderProgram: true, clef: "treble", family: "voice" },
-  "voice.alto": { range: ["F3", "F5"], octaveUp: false, program: 52, placeholderProgram: true, clef: "treble", family: "voice" },
-  "voice.tenor": { range: ["C3", "C5"], octaveUp: true, program: 52, placeholderProgram: true, clef: "treble", family: "voice" },
-  "voice.baritone": { range: ["G2", "G4"], octaveUp: false, program: 52, placeholderProgram: true, clef: "bass", family: "voice" },
-  "voice.bass": { range: ["E2", "E4"], octaveUp: false, program: 52, placeholderProgram: true, clef: "bass", family: "voice" },
-  "voice.lead": { range: ["C3", "C6"], octaveUp: true, program: 52, placeholderProgram: true, clef: "treble", family: "voice" },
-  "drums.kit": { range: ["A0", "C8"], octaveUp: false, program: 0, drums: true, clef: "percussion", family: "drums" },
-  percussion: { range: ["A0", "C8"], octaveUp: false, program: 0, drums: true, clef: "percussion", family: "drums" },
-};
 
 export const DRUMS: Record<string, number> = {
   kick: 36,
@@ -65,6 +29,34 @@ export const DRUMS: Record<string, number> = {
   tamb: 54,
   cowbell: 56,
   shaker: 70,
+  // the rest of the General MIDI percussion map (added after v0.1's first list, so canonical order is kept)
+  "snare.electric": 40,
+  "tom.floor-high": 43,
+  "tom.mid-high": 48,
+  "ride.2": 59,
+  vibraslap: 58,
+  "bongo.high": 60,
+  "bongo.low": 61,
+  "conga.mute": 62,
+  "conga.high": 63,
+  "conga.low": 64,
+  "timbale.high": 65,
+  "timbale.low": 66,
+  "agogo.high": 67,
+  "agogo.low": 68,
+  cabasa: 69,
+  maracas: 70,
+  "whistle.short": 71,
+  "whistle.long": 72,
+  "guiro.short": 73,
+  "guiro.long": 74,
+  claves: 75,
+  "woodblock.high": 76,
+  "woodblock.low": 77,
+  "cuica.mute": 78,
+  "cuica.open": 79,
+  "triangle.mute": 80,
+  "triangle.open": 81,
 };
 export const DRUM_ORDER = Object.keys(DRUMS);
 

@@ -1,0 +1,59 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Guitar Lick",
+    "draft": true
+  },
+  "global": {
+    "key": {
+      "tonic": "E",
+      "mode": "minor"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 92,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "electric-guitar",
+      "name": "Electric Guitar",
+      "instrument": "guitar.electric"
+    }
+  ],
+  "sections": [
+    {
+      "id": "lick",
+      "name": "Lick",
+      "bars": 2,
+      "chords": [
+        "Em:1",
+        "Em:1"
+      ],
+      "parts": {
+        "electric-guitar": {
+          "bars": [
+            "R",
+            "E5:1/4@s1f12 G5:1/4@s1f15 E5:1/8@s1f12 D5:1/8(pull)@s1f11 B4:1/4@s2f12"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "lick.1",
+      "section": "lick"
+    }
+  ],
+  "provenance": [
+    {
+      "target": "*/electric-guitar",
+      "author": "import:musicxml",
+      "note": "instrument guitar.electric inferred from name \"Electric Guitar\""
+    }
+  ]
+}

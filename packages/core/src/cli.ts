@@ -16,6 +16,9 @@ import { keyName } from "./pitch.js";
 import { meterLength } from "./song.js";
 import { instanceLyrics } from "./resolve.js";
 import { VERSION } from "./version.js";
+import { importMusicXml } from "./musicxml-import.js";
+import { readMxl, decodeXmlBytes } from "./xml.js";
+import { inflateRawSync } from "node:zlib";
 
 const EXIT = { OK: 0, ERRORS: 1, USAGE: 2, IO: 3, REFUSED: 4, INTERNAL: 70 };
 
@@ -32,7 +35,7 @@ Usage:
   songstencil format <file> [--write | --check]
   songstencil hash <file>
   songstencil apply <file> <batch.json> [--write]
-  songstencil import <file.musicxml>      (not available in ${VERSION})
+  songstencil import <file.musicxml|.xml|.mxl> [--out <dir>] [--force] [--report <path>|-]
 
 Options for every command:
   --json      machine-readable JSON on standard output
@@ -347,9 +350,52 @@ function run(argv: string[]): number {
       else process.stdout.write(out);
       return exitFor(r.diagnostics);
     }
-    case "import":
-      process.stderr.write(`MusicXML import is not available in songstencil ${VERSION}. See docs/musicxml-import.md for the planned behaviour.\n`);
-      return EXIT.USAGE;
+    case "import": {
+      need(1);
+      if (files[0] === "-" && typeof flags.name !== "string") throw new Usage("a score read from standard input needs --name <name>");
+      let bytes: Uint8Array;
+      try {
+        bytes = files[0] === "-" ? readFileSync(0) : readFileSync(files[0]);
+      } catch (e) {
+        throw new IoError(`cannot read ${files[0]}: ${(e as Error).message}`);
+      }
+      let xml: string;
+      try {
+        xml = bytes[0] === 0x50 && bytes[1] === 0x4b ? readMxl(bytes, (b) => inflateRawSync(b)) : decodeXmlBytes(bytes);
+      } catch (e) {
+        const d: Diagnostic = { severity: "error", code: "E-SYNTAX", path: "song", message: `${files[0]} is not a readable MusicXML file: ${(e as Error).message}` };
+        if (json) process.stdout.write(JSON.stringify({ ok: false, diagnostics: [d] }, null, 2) + "\n");
+        else printDiags([d], quiet);
+        return EXIT.ERRORS;
+      }
+      const source = files[0] === "-" ? "-" : basename(files[0]);
+      const r = importMusicXml(xml, { source });
+      if (!r.song) {
+        if (json) process.stdout.write(JSON.stringify({ ok: false, diagnostics: r.diagnostics }, null, 2) + "\n");
+        else printDiags(r.diagnostics, quiet);
+        return EXIT.ERRORS;
+      }
+      const stem = typeof flags.name === "string" ? flags.name : basename(files[0]).replace(/\.(musicxml|xml|mxl)$/i, "");
+      const outDir = typeof flags.out === "string" ? flags.out : files[0] === "-" ? "." : dirname(files[0]);
+      const target = join(outDir, `${stem}.songstencil.json`);
+      const reportTarget = typeof flags.report === "string" ? flags.report : join(outDir, `${stem}.import.report.json`);
+      const existing = [target, ...(reportTarget === "-" ? [] : [reportTarget])].filter((p) => existsSync(p));
+      if (existing.length && !flags.force) {
+        process.stderr.write(`${existing.join(", ")} already exist${existing.length === 1 ? "s" : ""}; use --force to replace\n`);
+        return EXIT.REFUSED;
+      }
+      writeOut(target, r.text!, true);
+      const reportJson = JSON.stringify(r.report, null, 2) + "\n";
+      if (reportTarget === "-") process.stdout.write(reportJson);
+      else writeOut(reportTarget, reportJson, true);
+      if (json && reportTarget !== "-") process.stdout.write(JSON.stringify({ ok: r.ok, draft: !!r.song.meta.draft, diagnostics: r.diagnostics, output: target, report: reportTarget, summary: r.report!.summary }, null, 2) + "\n");
+      else if (!json && r.diagnostics.length) printDiags(r.diagnostics, quiet);
+      if (!quiet && !json) {
+        process.stderr.write(`wrote ${target}${r.song.meta.draft ? " (draft: see the diagnostics)" : ""}\n`);
+        if (reportTarget !== "-") process.stderr.write(`report: ${reportTarget} (${r.report!.entries.length} entr${r.report!.entries.length === 1 ? "y" : "ies"})\n`);
+      }
+      return exitFor(r.diagnostics);
+    }
     default:
       throw new Usage(`unknown command "${cmd}"`);
   }

@@ -6,10 +6,10 @@ This is a review of the [specification](../spec/songstencil-0.1.md) against ever
 
 ## 1. Summary
 
-- **`songstencil` 0.1.0 implements the specification except import.** The TypeScript library and CLI in [`packages/core`](../packages/core/README.md) parse, validate (stages 1 to 6), format, hash, resolve, finger, edit and export (MIDI, MusicXML, chord chart, lyric sheet, tab). Not implemented: MusicXML and MIDI import, the `shift` and `scale` operations, `.songstencil.zip` packages, and the Luthier and Song Deck adapters. [SUPPORT.md](../SUPPORT.md) is the feature-by-feature account.
-- **All 62 conformance fixtures pass**, and CI runs them with the example check and a clean-install check. The expected outputs of the first 22 were derived by hand before the implementation existed, and none was changed to match it; the 13 stage 6 fixtures were written from the §18.4 rules together with the checks they test, and the 27 diagnostic fixtures that followed from §18.2 and §18.3 against the finished validator.
+- **`songstencil` 0.1.0 implements the specification except MIDI import.** The TypeScript library and CLI in [`packages/core`](../packages/core/README.md) parse, validate (stages 1 to 6), format, hash, resolve, finger, edit, export (MIDI, MusicXML, chord chart, lyric sheet, tab) and import MusicXML. Not implemented: MIDI import, the `shift` and `scale` operations, `.songstencil.zip` packages, and the Luthier and Song Deck adapters. [SUPPORT.md](../SUPPORT.md) is the feature-by-feature account.
+- **All 69 conformance fixtures pass**, and CI runs them with the example check and a clean-install check. The expected outputs of the first 22 were derived by hand before the implementation existed, and none was changed to match it; the 13 stage 6 fixtures were written from the §18.4 rules together with the checks they test, and the 27 diagnostic fixtures that followed from §18.2 and §18.3 against the finished validator.
 - **Where the specification left a detail open, the implementation's reading is in section 4.5.**
-- **Two handoff items cannot be done in this repository:** the MuseScore export for the import fixture and the Pro Tools session. Both need a person with that software.
+- **One handoff item cannot be done in this repository:** the Pro Tools session, which needs a person with that software. The MuseScore import fixture is a real MuseScore 3.2.3 export made with the command-line program; an export from MuseScore Studio 4 with a bend entered by hand is still wanted, because 3.2.3 does not export bends.
 - The decisions the handoff documents first made on their own are now in the specification (section 4.1), and the JSON Schema and the specification agree (section 4.3). What still sits outside the specification is listed in sections 4.2, 4.4 and 4.5.
 
 ## 2. What has been implemented
@@ -38,7 +38,7 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 | 4. Resolver: cascade, overrides, unrolling, resolved form | Done | Three small `expected.resolved.json` |
 | 5. Fingering resolver | Done | Three fixtures; the voicing table awaits a guitarist's review |
 | 6. MIDI renderer | Done | Three one-bar fixtures with full event lists; the examples' decoded events |
-| 7. MusicXML importer | Not started | Rules in §22.3 and [musicxml-import.md](musicxml-import.md). No MuseScore file |
+| 7. MusicXML importer | Done | Five fixtures in `fixtures/musicxml-import/`, one a real MuseScore 3.2.3 export ([musicxml-import.md](musicxml-import.md) section 7); export → import → export round trips of the examples and of nine transposing instruments. No MuseScore Studio 4 export with a bend |
 | 7a. MusicXML export, PDF, chord-and-lyric chart | Done | [examples/](../examples/README.md): MusicXML rendered to PDF by MuseScore 3.2.3, charts, lyric sheets, tab |
 | 8. Luthier and Song Deck import/export | Not started | Mapping tables in §22.5, §22.6 only |
 | 9. Public release | Prepared | Examples, support table, CLI and library usage, release workflow. Not tagged or published |
@@ -83,8 +83,8 @@ What the schema enforces, by section: integer-only numbers and closed objects (�
 | Item | State in 0.1.0 | Missing |
 | --- | --- | --- |
 | Shared TypeScript core | Implemented | Package support, and with it `W-STALE-EXPORT` (section 3.3) |
-| CLI | Implemented, documented in [cli.md](cli.md) | `import` |
-| MusicXML import | Rules, fixture specification | The code and the MuseScore export |
+| CLI | Implemented, documented in [cli.md](cli.md) | Nothing |
+| MusicXML import | Implemented, with a real MuseScore 3.2.3 export and four hand-written fixtures | A MuseScore Studio 4 export with a bend entered by hand |
 | Reference guitar renderer | Implemented; voicing table, tie-break rule, six fixtures pass | A dedicated preview-and-commit fixture; a guitarist's review |
 | MIDI export | Implemented, with split files and reports | A fixture for the full §23 export (the example's decoded events are compared by CI instead) |
 | Conformance tests | All seven named cases have passing fixtures; every §18 code but one has a fixture | `W-STALE-EXPORT` (section 3.3) |
@@ -125,7 +125,7 @@ The specification is a file format. These belong to tools and tests and are not 
 | [core.md](core.md) | Function names |
 | [fixtures/README.md](../fixtures/README.md) | Fixture file names and comparison rules, including `expected.export.json` and `input.export.json` |
 | [midi-export.md](midi-export.md) section 5 | The decoded MIDI event list format |
-| [musicxml-import.md](musicxml-import.md) | Reading compressed `.mxl`; keeping the first 8 points of a longer bend and reporting it as `approximated` |
+| [musicxml-import.md](musicxml-import.md) | Reading compressed `.mxl`; keeping the first 8 points of a longer bend and reporting it as `approximated`; how sections are cut and named; which verse of lyrics each pass takes; reading `<slur>` on one string as a hammer-on or pull-off |
 | [studio-acceptance.md](studio-acceptance.md) | The pass, pass-with-setup and fail outcomes |
 | `spec/voicings-0.1.json` | Its id scheme (`-open`, `-e<fret>`, `-a<fret>`, `-over-`), flat spelling of roots, and which chords it covers |
 
@@ -186,7 +186,7 @@ Places where a fixture or document depends on a reading of the specification tha
 | `render/bend-against-ringing-string` | A `letring` note in the last bar ends at the end of the song | §16.8 "until its string sounds again or the instance ends" |
 | `fingering/held-string` | Two notes sounding together across voices must use different strings even when the first began earlier | §17.3 rule 2 |
 | §16.4 additions | The stroke rules match Luthier's MIDI export | §22.5 names Luthier as the reference. Its code was not available and was not compared |
-| [musicxml-import.md](musicxml-import.md) section 2 | How MuseScore writes palm mute, let ring and vibrato | Unknown until a real export is examined. §22.3 lists a `<vibrato>` element; that name should be checked against an export too |
+| [musicxml-import.md](musicxml-import.md) section 3 | Palm mute and let ring are read from words (P.M., let ring) with dashes; vibrato from `<wavy-line>`, `<vibrato>` or "vib." | MuseScore 3.2.3 writes a TAB duplicate staff and slurs, not `<pull-off>`, and no bends; how other programs write these was not examined. `<vibrato>` is not a MusicXML 4.0 element, so the importer also reads the wavy line |
 | [midi-export.md](midi-export.md) | A fermata becomes tempo events | §16.3 "pauses the tempo map". The exact events are not specified. **0.1.0 differs:** it lengthens the note but writes no tempo events, and the MIDI report says so |
 | 0.1.0 renderer | The built-in `strum4` has no spread; `arp` spreads notes 1/128 apart | §16.4 gives no spread for `strum4`; §11.1 none for `arp` |
 | 0.1.0 renderer | A ramp's 1/16 steps each carry the tempo reached at the next step, so the last step lands on the target | §22.1 "one tempo event per 1/16 note" |

@@ -4,6 +4,7 @@ import type { Ev, Position } from "./musicstring.js";
 import type { Resolved, ResolvedBar } from "./resolve.js";
 import { midiOf, keyFifths, MINOR_FLAG_MODES } from "./pitch.js";
 import { DEFAULT_VELOCITY, DRUMS, DYNAMIC_LEVELS, instrumentInfo, partStrings } from "./vocab.js";
+import { GM_PROGRAMS } from "./instruments.js";
 import { meterLength, type Song } from "./song.js";
 import { sortEvents, type MidiEvent, type MidiFileData, type MidiTrack } from "./midi.js";
 import { sha256Bytes } from "./sha256.js";
@@ -552,11 +553,12 @@ function renderSymbol(
         strikes = [0];
         break;
       default:
-        if (/^[1-6]$/.test(sym)) {
+        if (/^[1-9]$/.test(sym)) {
           const sn = Number(sym);
-          const i = notes.findIndex((n) => n.pos?.string === sn);
+          // a voicing in pitches (keyboards, harp, mallets) counts its notes from the top, like strings
+          const i = notes.some((n) => n.pos) ? notes.findIndex((n) => n.pos?.string === sn) : notes.length - sn;
           if (i < 0) {
-            ctx.report.push({ path, category: "omitted", explanation: `Pick step ${sym} names a string the voicing ${e.voicing ?? ""} does not use; it plays nothing.` });
+            ctx.report.push({ path, category: "omitted", explanation: `Pick step ${sym} names a ${notes.some((n) => n.pos) ? "string" : "note"} the voicing ${e.voicing ?? ""} does not use; it plays nothing.` });
             continue;
           }
           strikes = [i];
@@ -829,7 +831,7 @@ export function renderMidi(song: Song, resolved: Resolved, options: RenderOption
         explanation: `Per-string channels ${pl.channels.join(", ")}: route every channel of this track to the same sound so a bend on one string does not move the others.`,
       });
     if (info.placeholderProgram && part.render?.midi?.program === undefined)
-      ctx.report.push({ path: `*/${pl.part}`, category: "requires-setup", explanation: `Program ${program} ("choir aahs") is a placeholder for a voice; replace the sound or mute the track.` });
+      ctx.report.push({ path: `*/${pl.part}`, category: "requires-setup", explanation: info.family === "voice" ? `Program ${program} ("choir aahs") is a placeholder for a voice; replace the sound or mute the track.` : `Program ${program} ("${GM_PROGRAMS[program] ?? program}") stands in for ${info.name}, which General MIDI has no program for; replace the sound for a closer match.` });
     if (part.render?.keyswitch)
       for (const [tech, note] of Object.entries(part.render.keyswitch))
         ctx.report.push({ path: `*/${pl.part}`, category: "requires-setup", explanation: `Keyswitch note ${note} selects ${tech}; map it to that articulation in the patch.` });

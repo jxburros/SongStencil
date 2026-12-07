@@ -2,7 +2,7 @@
 
 Song Stencil is a JSON format for writing a song once and getting every deliverable from it. One `.songstencil.json` file holds the form, harmony, notes, lyrics and performance instructions, with timing as exact fractions so a machine can prove that every bar adds up and every part covers the whole song. Tools resolve that file into what each person needs: MIDI a producer can drop into a DAW, a score and tab for players, a chord chart and lyric sheet for singers. Sections are linked rather than copied, so a fix to the chorus reaches every chorus, and every edit by a person, an app or an AI is a named operation on an addressable bar, note or tag.
 
-> **Status: specification v0.1 draft, first implementation 0.1.0.** The [specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are drafts open for review. The reference library and CLI, [`songstencil` 0.1.0](packages/core/), pass every [conformance fixture](fixtures/README.md); the [support table](SUPPORT.md) says feature by feature what works. MusicXML and MIDI import are not written yet. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
+> **Status: specification v0.1 draft, first implementation 0.1.0.** The [specification](spec/songstencil-0.1.md) and its [JSON Schema](spec/songstencil-0.1.schema.json) are drafts open for review. The reference library and CLI, [`songstencil` 0.1.0](packages/core/), pass every [conformance fixture](fixtures/README.md); the [support table](SUPPORT.md) says feature by feature what works. MusicXML import works ([docs/musicxml-import.md](docs/musicxml-import.md)); MIDI import is not written yet. Progress is tracked in the [repository checklist](Song-Stencil-Repo-Checklist.md).
 
 ## Four bars
 

@@ -1,0 +1,213 @@
+{
+  "songstencil": "0.1",
+  "meta": {
+    "title": "Rain Song",
+    "composers": [
+      "Song Stencil project"
+    ],
+    "lyricists": [
+      "Song Stencil project"
+    ],
+    "copyright": "CC0"
+  },
+  "global": {
+    "key": {
+      "tonic": "C",
+      "mode": "major"
+    },
+    "meter": {
+      "sig": "4/4"
+    },
+    "tempo": {
+      "bpm": 100,
+      "unit": "1/4"
+    }
+  },
+  "parts": [
+    {
+      "id": "voice",
+      "name": "Voice",
+      "instrument": "voice.lead"
+    }
+  ],
+  "sections": [
+    {
+      "id": "verse",
+      "name": "Verse",
+      "bars": 1,
+      "pickup": "1/4",
+      "chords": {
+        "pickup": "G7:1/4",
+        "bars": [
+          "C:3/4 Am7:1/4"
+        ]
+      },
+      "parts": {
+        "voice": {
+          "pickup": "!mp G4:1/4",
+          "bars": [
+            "C5:1/2 B4:1/4 A4:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "voice": {
+          "pickup": "Oh,",
+          "bars": [
+            "rain falls gen-"
+          ]
+        }
+      }
+    },
+    {
+      "id": "section-a",
+      "name": "Section A",
+      "bars": 1,
+      "chords": [
+        "G7sus4:1"
+      ],
+      "parts": {
+        "voice": {
+          "bars": [
+            "G4:3/4 G4:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "voice": {
+          "bars": [
+            "tly Oh,"
+          ]
+        }
+      }
+    },
+    {
+      "id": "verse-2",
+      "name": "Verse (2)",
+      "bars": 1,
+      "chords": [
+        "C:3/4 Am7:1/4"
+      ],
+      "parts": {
+        "voice": {
+          "bars": [
+            "C5:1/2 B4:1/4 A4:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "voice": {
+          "bars": [
+            "sun shines bright-"
+          ]
+        }
+      }
+    },
+    {
+      "id": "section-b",
+      "name": "Section B",
+      "bars": 1,
+      "chords": [
+        "C/E:1"
+      ],
+      "parts": {
+        "voice": {
+          "bars": [
+            "C5:1/2 D5:1/4 R:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "voice": {
+          "bars": [
+            "down _"
+          ]
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Bridge",
+      "bars": 2,
+      "chords": [
+        "F:3/4",
+        "Bb:3/4"
+      ],
+      "parts": {
+        "voice": {
+          "bars": [
+            "!p !cresc F4:1/4 A4:1/4 C5:1/4",
+            "!f Bb4:1/2 R:1/4"
+          ]
+        }
+      },
+      "lyrics": {
+        "voice": {
+          "bars": [
+            "la la la",
+            "home"
+          ]
+        }
+      }
+    }
+  ],
+  "arrangement": [
+    {
+      "id": "verse.1",
+      "section": "verse"
+    },
+    {
+      "id": "section-a.1",
+      "section": "section-a"
+    },
+    {
+      "id": "verse-2.1",
+      "section": "verse-2"
+    },
+    {
+      "id": "section-b.1",
+      "section": "section-b"
+    },
+    {
+      "id": "bridge.1",
+      "section": "bridge",
+      "meter": {
+        "sig": "3/4"
+      },
+      "key": {
+        "tonic": "F",
+        "mode": "major"
+      },
+      "tempo": {
+        "bpm": 84,
+        "unit": "1/4"
+      }
+    },
+    {
+      "id": "verse.2",
+      "section": "verse",
+      "meter": {
+        "sig": "4/4"
+      },
+      "key": {
+        "tonic": "C",
+        "mode": "major"
+      },
+      "tempo": {
+        "bpm": 100,
+        "unit": "1/4"
+      }
+    },
+    {
+      "id": "section-b.2",
+      "section": "section-b"
+    }
+  ],
+  "provenance": [
+    {
+      "target": "*/voice",
+      "author": "import:musicxml",
+      "note": "instrument voice.lead inferred from name \"Voice\""
+    }
+  ]
+}

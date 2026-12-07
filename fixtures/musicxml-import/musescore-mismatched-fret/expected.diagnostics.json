@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "E-POSITION",
+      "path": "lick/electric-guitar/bar 2/@5/8",
+      "message": "s1f11 sounds MIDI 75, not D5 (74).",
+      "stage": 3
+    }
+  ]
+}

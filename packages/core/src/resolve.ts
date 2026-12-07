@@ -10,6 +10,7 @@ import { midiOf, parsePitch, pitchToString, spellMidi, keyFifths } from "./pitch
 import { parseChordSymbol, chordsMatch, chordIntervals, chordPitchClasses, type ChordSymbol } from "./chord.js";
 import { resolveFingering, type Onset, type Strings, RESOLVER_PROFILE } from "./fingering.js";
 import { VOICINGS_0_1 } from "./generated/data.js";
+import { fretVoicings, pitchVoicing } from "./voicegen.js";
 
 export interface Selection {
   parts: string[];
@@ -108,18 +109,6 @@ function tableMatches(part: any, info: any, chord: ChordSymbol, strings: Strings
   return out;
 }
 
-/** Block voicing for a chord-symbol event on a part without strings: root in octave 3, chord tones above. */
-function keyboardPitches(chord: ChordSymbol, fifths: number): string[] {
-  const root = parsePitch(chord.root! + "3")!;
-  const r = midiOf(root);
-  const out = chordIntervals(chord).map((i) => (i === 0 ? pitchToString(root) : pitchToString(spellMidi(r + i, fifths))));
-  if (chord.bass) {
-    let b = midiOf(parsePitch(chord.bass + "2")!);
-    out.unshift(pitchToString(spellMidi(b, fifths)));
-  }
-  return out;
-}
-
 interface InstanceRun {
   inst: any;
   section: any;
@@ -177,6 +166,7 @@ export function resolve(song: Song, options: ResolveOptions = {}): ResolveResult
       const strings = strDef ? stringsMidi(strDef) : null;
       const onsets: (Onset & { keyId: string; kind: "symbol" | "note" | "chord"; ev: Ev })[] = [];
       const fixedVoicing = new Map<string, any>();
+      const generatedFor = new Set<string>();
       sectionBars.forEach((b) => {
         const evs = pb[b];
         if (!evs) return;
@@ -206,16 +196,30 @@ export function resolve(song: Song, options: ResolveOptions = {}): ResolveResult
               continue;
             }
             if (!strings) {
-              fixedVoicing.set(id, { voicing: "block", pitches: keyboardPitches(chord, keyFifths(key)), voicingAuto: true });
-              inferences.push({ path, category: "inferred", explanation: `Block voicing built from the chord tones of ${e.symbol}.` });
+              const v = pitchVoicing(chord, keyFifths(key), info);
+              fixedVoicing.set(id, { voicing: v.id, pitches: v.pitches, voicingAuto: true });
+              inferences.push({
+                path,
+                category: "inferred",
+                explanation:
+                  v.id === "block"
+                    ? `Block voicing built from the chord tones of ${e.symbol}.`
+                    : v.id === "root"
+                      ? `${p.id} plays one note at a time; it plays the ${chord.bass ? "bass" : "root"} of ${e.symbol} (${v.pitches[0]}).`
+                      : `Voicing of ${e.symbol} fitted to the range and polyphony of ${info.name}: ${v.pitches.join(" ")}.`,
+              });
               continue;
             }
-            const table = tableMatches(p, info, chord, strings, strDef!.tuning);
-            if (!table.length) {
+            let candidates = tableMatches(p, info, chord, strings, strDef!.tuning);
+            if (!candidates.length) {
+              candidates = fretVoicings(chord, strings, info.family);
+              if (candidates.length) generatedFor.add(id);
+            }
+            if (!candidates.length) {
               diagnostics.push(diag("E-UNPLAYABLE", path, `No voicing for ${e.symbol} on ${p.id}; add one to definitions.voicings.`));
               continue;
             }
-            onsets.push({ time: t0, voice: e.voice ?? 1, notes: [], voicings: table, end: t1, keyId: id, kind: "symbol", ev: e });
+            onsets.push({ time: t0, voice: e.voice ?? 1, notes: [], voicings: candidates, end: t1, keyId: id, kind: "symbol", ev: e });
           } else if ((e.type === "note" || e.type === "chord") && strings) {
             const pitches = e.type === "note" ? [e.pitch!] : e.pitches!;
             const fixed = e.type === "note" ? [e.position] : e.positions ?? pitches.map(() => null);
@@ -258,7 +262,9 @@ export function resolve(song: Song, options: ResolveOptions = {}): ResolveResult
             inferences.push({
               path: `${inst.id}/${p.id}/bar ${o.keyId.split("|")[0]}/@${o.keyId.split("|")[2]}`,
               category: "inferred",
-              explanation: `Voicing ${c.voicing} chosen from the default table (${RESOLVER_PROFILE}) for ${o.ev.symbol}.`,
+              explanation: generatedFor.has(o.keyId)
+                ? `Voicing ${c.voicing} generated for ${o.ev.symbol} (${c.positions.map((q) => `s${q.string}f${q.fret}`).join(" ")}): the default table has none for ${info.name} in this tuning; profile ${RESOLVER_PROFILE}.`
+                : `Voicing ${c.voicing} chosen from the default table (${RESOLVER_PROFILE}) for ${o.ev.symbol}.`,
             });
           }
         } else {

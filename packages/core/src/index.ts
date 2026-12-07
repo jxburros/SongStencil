@@ -21,3 +21,6 @@ export { exportSong, checkSelection, type ExportFormat, type ExportOptions, type
 export { toMusicXml } from "./musicxml.js";
 export { chordChart, lyricSheet, tabText } from "./text.js";
 export { VERSION } from "./version.js";
+export { importMusicXml, type ImportOptions, type ImportResult, type ImportSummary } from "./musicxml-import.js";
+export { parseXml, readMxl, decodeXmlBytes, XmlError, type XmlElement } from "./xml.js";
+export { fretVoicings, pitchVoicing } from "./voicegen.js";

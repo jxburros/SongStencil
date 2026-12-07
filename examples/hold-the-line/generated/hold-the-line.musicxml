@@ -8,15 +8,15 @@
   </identification>
   <part-list>
     <score-part id="P1"><part-name>Vocals</part-name>
-      <score-instrument id="P1-I1"><instrument-name>Vocals</instrument-name></score-instrument>
+      <score-instrument id="P1-I1"><instrument-name>Vocals</instrument-name><instrument-sound>voice.vocals</instrument-sound></score-instrument>
       <midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>53</midi-program></midi-instrument>
     </score-part>
     <score-part id="P2"><part-name>Lead Guitar</part-name>
-      <score-instrument id="P2-I1"><instrument-name>Lead Guitar</instrument-name></score-instrument>
+      <score-instrument id="P2-I1"><instrument-name>Lead Guitar</instrument-name><instrument-sound>pluck.guitar.electric</instrument-sound></score-instrument>
       <midi-instrument id="P2-I1"><midi-channel>2</midi-channel><midi-program>28</midi-program></midi-instrument>
     </score-part>
     <score-part id="P3"><part-name>Acoustic</part-name>
-      <score-instrument id="P3-I1"><instrument-name>Acoustic</instrument-name></score-instrument>
+      <score-instrument id="P3-I1"><instrument-name>Acoustic</instrument-name><instrument-sound>pluck.guitar.acoustic</instrument-sound></score-instrument>
       <midi-instrument id="P3-I1"><midi-channel>3</midi-channel><midi-program>26</midi-program></midi-instrument>
     </score-part>
   </part-list>
